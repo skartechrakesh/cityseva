@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
 import ComplaintsMap from "../../components/maps/ComplaintsMap";
+import StatsBar from "../../components/ui/StatsBar";
 import { subscribeComplaints } from "../../services/complaints";
 import { STATUS_LABELS } from "../../constants/statuses";
 import { PRIORITY_LABELS } from "../../constants/priorities";
@@ -484,13 +485,6 @@ export default function AuthorityOverviewPage() {
     };
   }, [activeComplaints, scopedComplaints, lang]);
 
-  const kpis = [
-    { label: copy.totalReports, value: stats.total, icon: "📋", bg: "#EAF2EC", fg: "#1B4D38" },
-    { label: copy.pending, value: stats.pending, icon: "🕒", bg: "#FBEAE8", fg: "#9B2226" },
-    { label: copy.inProgress, value: stats.inProgress, icon: "↻", bg: "#FDF3DC", fg: "#9C6615" },
-    { label: copy.resolved, value: stats.resolved, icon: "✓", bg: "#E6F4EC", fg: "#1B4332" },
-  ];
-
   const maxCategory = Math.max(1, ...stats.categoryCounts.map((c) => c.count));
 
   return (
@@ -508,11 +502,14 @@ export default function AuthorityOverviewPage() {
           }}
         >
           <div>
+            <span className="cs-eyebrow" style={{ marginBottom: 6 }}>
+              Municipal Operations
+            </span>
             <h1
               style={{
                 margin: "0 0 4px",
                 fontSize: 28,
-                fontFamily: "Georgia, 'Times New Roman', serif",
+                fontFamily: "var(--font-serif)",
                 color: "#14261E",
               }}
             >
@@ -561,14 +558,12 @@ export default function AuthorityOverviewPage() {
 
             <Link
               to="/authority/queue"
+              className="cs-btn-primary"
               style={{
-                background: "#1B4D38",
-                color: "#FFFFFF",
                 textDecoration: "none",
                 padding: "9px 16px",
                 borderRadius: 10,
                 fontSize: 13,
-                fontWeight: 600,
               }}
             >
               🗂 {copy.openQueue} →
@@ -610,50 +605,26 @@ export default function AuthorityOverviewPage() {
           </div>
         )}
 
-        {/* KPI Cards */}
-        <section
-          style={{
-            background: "#FFFFFF",
-            borderRadius: 16,
-            border: "1px solid #EAE5D9",
-            boxShadow: "0 8px 24px rgba(22, 64, 48, 0.05)",
-            padding: "18px 24px",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: 16,
-            marginBottom: 18,
-          }}
-        >
-          {kpis.map((kpi) => (
-            <div key={kpi.label} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: kpi.bg,
-                  color: kpi.fg,
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 18,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {kpi.icon}
-              </div>
-              <div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: "#14261E" }}>
-                  {loading ? "..." : kpi.value}
-                </div>
-                <div style={{ fontSize: 13, color: "#5C6B63" }}>{kpi.label}</div>
-              </div>
-            </div>
-          ))}
-        </section>
+        {/* Unified KPI Strip */}
+        <div style={{ marginBottom: 18 }}>
+          <StatsBar
+            loading={loading}
+            total={stats.total}
+            pending={stats.pending}
+            inProgress={stats.inProgress}
+            resolved={stats.resolved}
+            labels={{
+              total: copy.totalReports,
+              pending: copy.pending,
+              inProgress: copy.inProgress,
+              resolved: copy.resolved,
+            }}
+          />
+        </div>
 
         {/* Resolution Rate Banner */}
         <section
+          className="cs-gloss-card"
           style={{
             background: "linear-gradient(135deg, #164030 0%, #1F5741 100%)",
             color: "#FFFFFF",
@@ -697,14 +668,7 @@ export default function AuthorityOverviewPage() {
             marginBottom: 18,
           }}
         >
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
-              padding: 22,
-            }}
-          >
+          <section className="cs-gloss-card" style={{ padding: 22 }}>
             <h2 style={{ margin: "0 0 14px", fontSize: 17, color: "#14261E" }}>
               {copy.statusMix}
             </h2>
@@ -716,14 +680,7 @@ export default function AuthorityOverviewPage() {
             />
           </section>
 
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
-              padding: 22,
-            }}
-          >
+          <section className="cs-gloss-card" style={{ padding: 22 }}>
             <h2 style={{ margin: "0 0 10px", fontSize: 17, color: "#14261E" }}>
               {copy.volumeTrend}
             </h2>
@@ -740,14 +697,7 @@ export default function AuthorityOverviewPage() {
             marginBottom: 18,
           }}
         >
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
-              padding: 22,
-            }}
-          >
+          <section className="cs-gloss-card" style={{ padding: 22 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14, flexWrap: "wrap", gap: 6 }}>
               <h2 style={{ margin: 0, fontSize: 17, color: "#14261E" }}>
                 {copy.byCategory}
@@ -794,10 +744,8 @@ export default function AuthorityOverviewPage() {
           </section>
 
           <section
+            className="cs-gloss-card"
             style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
               padding: 22,
               display: "grid",
               gap: 14,
@@ -830,8 +778,10 @@ export default function AuthorityOverviewPage() {
               </div>
             )}
 
+            <hr className="cs-divider" style={{ margin: "4px 0" }} />
+
             {/* Priority Mix Pills */}
-            <div style={{ paddingTop: 10, borderTop: "1px solid #EFECE4" }}>
+            <div>
               <div style={{ fontSize: 12, fontWeight: 700, color: "#5C6B63", marginBottom: 8 }}>
                 {copy.priorityBreakdown}
               </div>
@@ -867,14 +817,7 @@ export default function AuthorityOverviewPage() {
             gap: 18,
           }}
         >
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
-              padding: 22,
-            }}
-          >
+          <section className="cs-gloss-card" style={{ padding: 22 }}>
             <h2 style={{ margin: "0 0 14px", fontSize: 17, color: "#14261E" }}>
               {copy.urgentAttention}
             </h2>
@@ -894,8 +837,11 @@ export default function AuthorityOverviewPage() {
                       padding: 12,
                     }}
                   >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#9B2226" }}>
-                      {item.refNumber} • {getPriorityText(item.priority)}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <span className="cs-badge-urgent">{getPriorityText(item.priority)}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "#9B2226" }}>
+                        {item.refNumber}
+                      </span>
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 600, color: "#14261E", margin: "4px 0" }}>
                       {item.title}
@@ -909,14 +855,7 @@ export default function AuthorityOverviewPage() {
             )}
           </section>
 
-          <section
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EAE5D9",
-              borderRadius: 16,
-              padding: 22,
-            }}
-          >
+          <section className="cs-gloss-card" style={{ padding: 22 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 17, color: "#14261E" }}>
                 {copy.recentActivity}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CitySeva</string>
+    <string name="title_activity_main">CitySeva</string>
+    <string name="package_name">com.cityseva.app</string>
+    <string name="custom_url_scheme">com.cityseva.app</string>
+</resources>

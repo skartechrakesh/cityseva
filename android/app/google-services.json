@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "775518585092",
+    "project_id": "cityseva-b6598",
+    "storage_bucket": "cityseva-b6598.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:775518585092:android:8c4dc31bdf23bfed809051",
+        "android_client_info": {
+          "package_name": "com.cityseva.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgoddQCxhp_Ungsz5ZWDbK7rabVU6NIfU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

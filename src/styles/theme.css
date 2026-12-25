@@ -3,9 +3,11 @@
   --color-forest: #143d29;
   --color-forest-dark: #0d291c;
   --color-forest-soft: #1f573c;
+  --color-sage-tint: #e8f1eb;
   --color-gold: #c99a2e;
   --color-gold-light: #e5c36a;
-  --color-cream: #f5efe2;
+  --color-cream: #f6f2e8;
+  --color-cream-deep: #ede6d6;
   --color-paper: #fcfbf7;
   --color-blood-red: #8f1d1d;
   --color-blood-red-soft: #fbeaea;
@@ -14,18 +16,27 @@
   --color-text: #18221d;
   --color-muted: #526159;
   --color-border: #dfd6c3;
+  --color-border-strong: rgba(20, 61, 41, 0.16);
 
   /* Typography */
-  --font-sans: "Upen Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Open Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 
   /* Radii & Shadows */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow-card: 0 6px 20px rgba(20, 61, 41, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card:
+    0 10px 28px rgba(20, 61, 41, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  --shadow-gloss:
+    0 18px 40px rgba(13, 41, 28, 0.09),
+    0 1px 0 rgba(255, 255, 255, 0.95) inset;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -34,37 +45,226 @@ body,
 #root {
   margin: 0;
   padding: 0;
+  width: 100%;
   min-height: 100%;
   background-color: var(--color-cream);
   color: var(--color-text);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.cs-card {
-  background: var(--color-paper);
+/* Glossy surface cards (matches KPI strip & editorial panels) */
+.cs-card,
+.cs-gloss-card {
+  position: relative;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(252, 251, 247, 0.96) 55%,
+      rgba(246, 240, 227, 0.92) 100%
+    );
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(8px);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
-.cs-btn-primary {
+.cs-gloss-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46%;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.cs-gloss-card:hover {
+  box-shadow: var(--shadow-gloss);
+  border-color: var(--color-border-strong);
+}
+
+/* Editorial separators */
+.cs-divider {
+  height: 1px;
+  width: 100%;
+  border: 0;
+  margin: 16px 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-border) 18%,
+    var(--color-border) 82%,
+    transparent
+  );
+}
+
+/* Unified KPI Strip with pastel circular icon badges & vertical dividers */
+.cs-stats-bar {
+  background: var(--color-paper);
+  border: 1px solid #eae4d6;
+  border-radius: 18px;
+  padding: 20px 28px;
+  box-shadow: 0 8px 24px rgba(20, 61, 41, 0.05);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+}
+
+.cs-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 24px;
+}
+
+.cs-stat-item:first-child {
+  padding-left: 4px;
+}
+
+.cs-stat-item:last-child {
+  padding-right: 4px;
+}
+
+.cs-stat-item + .cs-stat-item {
+  border-left: 1px solid #ddd6c6;
+}
+
+.cs-stat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cs-stat-icon--total {
+  background: #e1efe6;
+  color: #164f35;
+}
+
+.cs-stat-icon--pending {
+  background: #f9e6c9;
+  color: #8f4f0e;
+}
+
+.cs-stat-icon--progress {
+  background: #e2eff2;
+  color: #215a63;
+}
+
+.cs-stat-icon--resolved {
+  background: #e4eedc;
+  color: #28562b;
+}
+
+.cs-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #14261e;
+}
+
+.cs-stat-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4f5f57;
+  margin-top: 2px;
+}
+
+@media (max-width: 900px) {
+  .cs-stats-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+    padding: 18px 20px;
+  }
+
+  .cs-stat-item {
+    padding: 6px 14px;
+  }
+
+  .cs-stat-item:nth-child(odd) {
+    border-left: none;
+    padding-left: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .cs-stats-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-stat-item,
+  .cs-stat-item:nth-child(odd) {
+    border-left: none;
+    padding: 10px 4px;
+  }
+
+  .cs-stat-item + .cs-stat-item {
+    border-top: 1px solid #e6dfd0;
+  }
+}
+
+/* Section eyebrow like "— MUNICIPAL SERVICES PORTAL" */
+.cs-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.cs-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1.5px;
   background: var(--color-forest);
+}
+
+/* Buttons */
+.cs-btn-primary {
+  background: linear-gradient(180deg, var(--color-forest-soft) 0%, var(--color-forest) 100%);
   color: var(--color-paper);
   border: 1px solid var(--color-forest-dark);
   border-radius: var(--radius-sm);
   padding: 10px 16px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 4px 12px rgba(20, 61, 41, 0.18);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.cs-btn-primary:hover {
+  filter: brightness(1.05);
 }
 
 .cs-btn-gold {
-  background: var(--color-gold);
+  background: linear-gradient(180deg, var(--color-gold-light) 0%, var(--color-gold) 100%);
   color: var(--color-forest-dark);
-  border: 1px solid var(--color-gold-light);
+  border: 1px solid rgba(13, 41, 28, 0.2);
   border-radius: var(--radius-sm);
   padding: 10px 16px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.cs-btn-gold:hover {
+  filter: brightness(1.04);
 }
 
 .cs-badge-urgent {

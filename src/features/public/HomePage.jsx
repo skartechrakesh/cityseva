@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
+import StatsBar from "../../components/ui/StatsBar";
 import { useLanguage } from "../../context/LanguageContext";
 import { subscribeComplaints } from "../../services/complaints";
 import { STATUS_LABELS } from "../../constants/statuses";
@@ -123,13 +124,6 @@ export default function HomePage() {
     return STATUS_LABELS[status] || status;
   }
 
-  const kpis = [
-    { label: t("totalIssues"), value: stats.total, icon: "📋", bg: "#EAF2EC", fg: "#1B4D38" },
-    { label: t("pending"), value: stats.pending, icon: "🕒", bg: "#FBEAE8", fg: "#9B2226" },
-    { label: t("inProgress"), value: stats.inProgress, icon: "↻", bg: "#FDF3DC", fg: "#9C6615" },
-    { label: t("resolved"), value: stats.resolved, icon: "✓", bg: "#E6F4EC", fg: "#1B4332" },
-  ];
-
   return (
     <AppShell title={t("home")}>
       <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 28px 32px" }}>
@@ -138,7 +132,7 @@ export default function HomePage() {
           style={{
             background: "linear-gradient(115deg, #F6EFE0 0%, #EFE5D1 52%, #DCECE4 100%)",
             borderRadius: 20,
-            padding: "36px 40px",
+            padding: "36px 40px 52px",
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
             alignItems: "center",
@@ -147,15 +141,7 @@ export default function HomePage() {
           }}
         >
           <div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.14em",
-                color: "#2D6A4F",
-                marginBottom: 12,
-              }}
-            >
+            <div className="cs-eyebrow" style={{ marginBottom: 12 }}>
               {t("portalKicker")}
             </div>
 
@@ -164,7 +150,7 @@ export default function HomePage() {
                 margin: "0 0 12px",
                 fontSize: "clamp(34px, 4.6vw, 52px)",
                 lineHeight: 1.05,
-                fontFamily: "Georgia, 'Times New Roman', serif",
+                fontFamily: "var(--font-serif)",
                 color: "#14261E",
               }}
             >
@@ -188,13 +174,11 @@ export default function HomePage() {
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link
                 to="/citizen"
+                className="cs-btn-primary"
                 style={{
-                  background: "#1B4D38",
-                  color: "#FFFFFF",
                   textDecoration: "none",
                   padding: "11px 20px",
                   borderRadius: 10,
-                  fontWeight: 600,
                   fontSize: 14,
                   display: "inline-flex",
                   alignItems: "center",
@@ -233,46 +217,21 @@ export default function HomePage() {
         </section>
 
         {/* Floating KPI Strip */}
-        <section
-          style={{
-            marginTop: -24,
-            background: "#FFFFFF",
-            borderRadius: 16,
-            border: "1px solid #EAE5D9",
-            boxShadow: "0 10px 28px rgba(22, 64, 48, 0.06)",
-            padding: "18px 24px",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: 16,
-          }}
-        >
-          {kpis.map((kpi) => (
-            <div key={kpi.label} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: kpi.bg,
-                  color: kpi.fg,
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 18,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {kpi.icon}
-              </div>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: "#14261E" }}>
-                  {loading ? "..." : kpi.value}
-                </div>
-                <div style={{ fontSize: 13, color: "#5C6B63" }}>{kpi.label}</div>
-              </div>
-            </div>
-          ))}
-        </section>
+        <div style={{ marginTop: -28, position: "relative", zIndex: 2, padding: "0 12px" }}>
+          <StatsBar
+            loading={loading}
+            total={stats.total}
+            pending={stats.pending}
+            inProgress={stats.inProgress}
+            resolved={stats.resolved}
+            labels={{
+              total: t("totalIssues"),
+              pending: t("pending"),
+              inProgress: t("inProgress"),
+              resolved: t("resolved"),
+            }}
+          />
+        </div>
 
         {/* Explore by Category */}
         <section style={{ marginTop: 34 }}>
@@ -290,7 +249,7 @@ export default function HomePage() {
               style={{
                 margin: 0,
                 fontSize: 22,
-                fontFamily: "Georgia, 'Times New Roman', serif",
+                fontFamily: "var(--font-serif)",
                 color: "#14261E",
               }}
             >
@@ -323,10 +282,8 @@ export default function HomePage() {
                 <Link
                   key={cat.id}
                   to={`/citizen?category=${encodeURIComponent(cat.id)}`}
+                  className="cs-gloss-card"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1px solid #EAE5D9",
-                    borderRadius: 14,
                     padding: 16,
                     textDecoration: "none",
                     color: "inherit",
@@ -369,11 +326,9 @@ export default function HomePage() {
 
         {/* Track a Complaint Card */}
         <section
+          className="cs-gloss-card"
           style={{
             marginTop: 28,
-            background: "#FFFFFF",
-            border: "1px solid #EAE5D9",
-            borderRadius: 16,
             padding: "24px 28px",
             display: "flex",
             justifyContent: "space-between",
@@ -387,7 +342,7 @@ export default function HomePage() {
               style={{
                 margin: "0 0 4px",
                 fontSize: 22,
-                fontFamily: "Georgia, 'Times New Roman', serif",
+                fontFamily: "var(--font-serif)",
                 color: "#14261E",
               }}
             >
@@ -416,15 +371,11 @@ export default function HomePage() {
             />
             <button
               type="submit"
+              className="cs-btn-primary"
               style={{
-                background: "#1B4D38",
-                color: "#FFFFFF",
-                border: "none",
                 borderRadius: 10,
                 padding: "0 18px",
-                fontWeight: 600,
                 fontSize: 14,
-                cursor: "pointer",
               }}
             >
               🔍 {t("search")}
@@ -450,10 +401,8 @@ export default function HomePage() {
                 <Link
                   key={item.id}
                   to={`/track?ref=${encodeURIComponent(item.refNumber || "")}`}
+                  className="cs-gloss-card"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1px solid #EAE5D9",
-                    borderRadius: 14,
                     padding: 16,
                     textDecoration: "none",
                     color: "inherit",
@@ -474,13 +423,15 @@ export default function HomePage() {
           )}
         </section>
 
+        <hr className="cs-divider" style={{ marginTop: 32 }} />
+
         {/* How It Works */}
-        <section style={{ marginTop: 36 }}>
+        <section style={{ marginTop: 24 }}>
           <h2
             style={{
               margin: "0 0 18px",
               fontSize: 22,
-              fontFamily: "Georgia, 'Times New Roman', serif",
+              fontFamily: "var(--font-serif)",
               color: "#14261E",
             }}
           >
