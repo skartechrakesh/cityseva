@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import { subscribeComplaints } from "../services/complaints";
+import { STATUS_LABELS } from "../constants/statuses";
 
 const CATEGORY_CARDS = [
   { id: "roads", label: "Roads", icon: "🚧", tint: "#F3E8D2" },
@@ -10,6 +11,14 @@ const CATEGORY_CARDS = [
   { id: "drainage", label: "Drainage", icon: "🌊", tint: "#E2EEF2" },
   { id: "water", label: "Water Leakage", icon: "💧", tint: "#E6EFEA" },
   { id: "others", label: "Others", icon: "•••", tint: "#EFECE4" },
+];
+
+const HOW_IT_WORKS = [
+  { step: "1", title: "Report", desc: "Describe the issue and enter its address." },
+  { step: "2", title: "Review", desc: "An officer checks your report." },
+  { step: "3", title: "Assign", desc: "The officer assigns a field team." },
+  { step: "4", title: "Resolve", desc: "The team uploads repair photos." },
+  { step: "5", title: "Verify", desc: "Confirm the repair or reopen your report." },
 ];
 
 function CitySkylineIllustration() {
@@ -57,8 +66,10 @@ function CitySkylineIllustration() {
 }
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [trackRef, setTrackRef] = useState("");
 
   useEffect(() => {
     const unsubscribe = subscribeComplaints(
@@ -89,6 +100,12 @@ export default function HomePage() {
     }
     return map;
   }, [complaints]);
+
+  function handleTrackSubmit(e) {
+    e.preventDefault();
+    const clean = trackRef.trim();
+    navigate(clean ? `/track?ref=${encodeURIComponent(clean)}` : "/track");
+  }
 
   const kpis = [
     { label: "Total Issues", value: stats.total, icon: "📋", bg: "#EAF2EC", fg: "#1B4D38" },
@@ -333,6 +350,181 @@ export default function HomePage() {
             })}
           </div>
         </section>
+
+        {/* Track a Complaint Card */}
+        <section
+          style={{
+            marginTop: 28,
+            background: "#FFFFFF",
+            border: "1px solid #EAE5D9",
+            borderRadius: 16,
+            padding: "24px 28px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 20,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <h3
+              style={{
+                margin: "0 0 4px",
+                fontSize: 22,
+                fontFamily: "Georgia, 'Times New Roman', serif",
+                color: "#14261E",
+              }}
+            >
+              Track a Complaint
+            </h3>
+            <p style={{ margin: 0, fontSize: 14, color: "#5C6B63" }}>
+              Enter your complaint reference to check its current status.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleTrackSubmit}
+            style={{ display: "flex", gap: 10, flex: "1 1 320px", maxWidth: 460 }}
+          >
+            <input
+              value={trackRef}
+              onChange={(e) => setTrackRef(e.target.value)}
+              placeholder="CS-..."
+              style={{
+                flex: 1,
+                padding: "11px 14px",
+                borderRadius: 10,
+                border: "1px solid #D6CFC0",
+                fontSize: 14,
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                background: "#1B4D38",
+                color: "#FFFFFF",
+                border: "none",
+                borderRadius: 10,
+                padding: "0 18px",
+                fontWeight: 600,
+                fontSize: 14,
+                cursor: "pointer",
+              }}
+            >
+              🔍 Search
+            </button>
+          </form>
+        </section>
+
+        {/* Recent Reports */}
+        <section style={{ marginTop: 28 }}>
+          {loading ? (
+            <div style={{ color: "#5C6B63", fontSize: 14 }}>Loading reports...</div>
+          ) : complaints.length === 0 ? (
+            <div style={{ color: "#5C6B63", fontSize: 14 }}>No reports submitted yet.</div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: 14,
+              }}
+            >
+              {complaints.slice(0, 3).map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/track?ref=${encodeURIComponent(item.refNumber || "")}`}
+                  style={{
+                    background: "#FFFFFF",
+                    border: "1px solid #EAE5D9",
+                    borderRadius: 14,
+                    padding: 16,
+                    textDecoration: "none",
+                    color: "inherit",
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#1B4D38" }}>
+                    {item.refNumber} • {STATUS_LABELS[item.status] || item.status}
+                  </div>
+                  <div style={{ fontWeight: 700, marginTop: 4, color: "#14261E" }}>
+                    {item.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#6B7A72", marginTop: 4 }}>
+                    {item.wardId} {item.locationLabel ? `• ${item.locationLabel}` : ""}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* How It Works */}
+        <section style={{ marginTop: 36 }}>
+          <h2
+            style={{
+              margin: "0 0 18px",
+              fontSize: 22,
+              fontFamily: "Georgia, 'Times New Roman', serif",
+              color: "#14261E",
+            }}
+          >
+            How it works
+          </h2>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gap: 18,
+            }}
+          >
+            {HOW_IT_WORKS.map((item) => (
+              <div key={item.step}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: "50%",
+                      background: "#E2EFE8",
+                      color: "#1B4D38",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      display: "grid",
+                      placeItems: "center",
+                    }}
+                  >
+                    {item.step}
+                  </span>
+                  <strong style={{ fontSize: 15, color: "#14261E" }}>{item.title}</strong>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: "#5C6B63", lineHeight: 1.5 }}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Footer Strip */}
+        <footer
+          style={{
+            marginTop: 40,
+            background: "#164030",
+            color: "#E6EFEA",
+            borderRadius: 14,
+            padding: "16px 24px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+            fontSize: 13,
+          }}
+        >
+          <strong style={{ color: "#FFFFFF", fontSize: 16 }}>CitySeva</strong>
+          <span>Report · Track · Resolve — From Reporting to Resolution</span>
+          <span style={{ color: "#B7CFC3" }}>No account required</span>
+        </footer>
       </div>
     </AppShell>
   );
