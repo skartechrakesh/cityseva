@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { STATUS_LABELS } from "../constants/statuses";
+import { STATUS_LABELS } from "../../constants/statuses";
+import { useLanguage } from "../../context/LanguageContext";
 
 const DEFAULT_CENTER = [15.8281, 78.0373];
+
+const STATUS_KEY_MAP = {
+  pending: "statusPending",
+  assigned: "statusAssigned",
+  in_progress: "statusInProgress",
+  resolved: "statusResolved",
+  reopened: "statusReopened",
+};
 
 function getStatusColor(status) {
   if (status === "pending" || status === "reopened") return "#9B2226";
@@ -13,6 +22,7 @@ function getStatusColor(status) {
 }
 
 export default function ComplaintsMap({ complaints }) {
+  const { t } = useLanguage();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
@@ -65,7 +75,9 @@ export default function ComplaintsMap({ complaints }) {
         fillOpacity: 0.92,
       });
 
-      const statusText = STATUS_LABELS[item.status] || item.status;
+      const statusKey = STATUS_KEY_MAP[item.status];
+      const statusText = statusKey ? t(statusKey) : STATUS_LABELS[item.status] || item.status;
+
       marker.bindPopup(`
         <div style="min-width:160px;font-family:sans-serif;">
           <div style="font-weight:700;color:#1B4332;">${item.refNumber}</div>
@@ -74,7 +86,7 @@ export default function ComplaintsMap({ complaints }) {
             ${item.wardId} • ${item.locationLabel || "No landmark"}
           </div>
           <div style="font-size:12px;margin-top:4px;">
-            Status: <strong style="color:${color};">${statusText}</strong>
+            <strong style="color:${color};">${statusText}</strong>
           </div>
         </div>
       `);
@@ -88,7 +100,7 @@ export default function ComplaintsMap({ complaints }) {
     } else {
       map.fitBounds(bounds, { padding: [36, 36] });
     }
-  }, [complaints]);
+  }, [complaints, t]);
 
   function handleLocateMe() {
     const map = mapRef.current;
@@ -117,7 +129,7 @@ export default function ComplaintsMap({ complaints }) {
             fillColor: "#1D4ED8",
             fillOpacity: 1,
           })
-            .bindPopup("<strong>Your Current Location</strong>")
+            .bindPopup(`<strong>${t("useMyLocation")}</strong>`)
             .addTo(map);
         }
 
@@ -154,7 +166,7 @@ export default function ComplaintsMap({ complaints }) {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div style={{ fontWeight: 700, color: "var(--color-forest)" }}>
-            Live Issue Map ({pinnedCount} pinned)
+            {t("issueLocation")} ({pinnedCount})
           </div>
           <button
             type="button"
@@ -171,7 +183,7 @@ export default function ComplaintsMap({ complaints }) {
               cursor: locating ? "wait" : "pointer",
             }}
           >
-            {locating ? "Locating..." : "Show My GPS"}
+            {locating ? t("locating") : t("useMyLocation")}
           </button>
           {geoError && (
             <span style={{ fontSize: 12, color: "var(--color-blood-red)" }}>
@@ -182,16 +194,16 @@ export default function ComplaintsMap({ complaints }) {
 
         <div style={{ display: "flex", gap: 12, fontSize: 12, color: "var(--color-muted)" }}>
           <span>
-            <strong style={{ color: "#1D4ED8" }}>●</strong> You
+            <strong style={{ color: "#1D4ED8" }}>●</strong> GPS
           </span>
           <span>
-            <strong style={{ color: "#9B2226" }}>●</strong> Pending
+            <strong style={{ color: "#9B2226" }}>●</strong> {t("pending")}
           </span>
           <span>
-            <strong style={{ color: "#D4A373" }}>●</strong> In Progress
+            <strong style={{ color: "#D4A373" }}>●</strong> {t("inProgress")}
           </span>
           <span>
-            <strong style={{ color: "#1B4332" }}>●</strong> Resolved
+            <strong style={{ color: "#1B4332" }}>●</strong> {t("resolved")}
           </span>
         </div>
       </div>

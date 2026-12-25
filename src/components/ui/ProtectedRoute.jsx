@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../services/firebase";
+import { auth } from "../../services/firebase";
 
 export default function ProtectedRoute({ children }) {
   const [user, setUser] = useState(undefined);
@@ -22,7 +22,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/authority/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return children;

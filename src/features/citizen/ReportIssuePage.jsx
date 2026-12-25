@@ -1,11 +1,21 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import AppShell from "../../components/AppShell";
+import { useLocation, useNavigate } from "react-router-dom";
+import AppShell from "../../components/layout/AppShell";
+import { useLanguage } from "../../context/LanguageContext";
 import { CATEGORIES } from "../../constants/categories";
 import { WARDS } from "../../constants/wards";
 import { createComplaint } from "../../services/complaints";
 import { fileToCompressedDataUrl } from "../../services/media";
-import LocationPickerMap from "../../components/LocationPickerMap";
+import LocationPickerMap from "../../components/maps/LocationPickerMap";
+
+const CATEGORY_KEY_MAP = {
+  roads: "catRoads",
+  garbage: "catGarbage",
+  streetlights: "catStreetlights",
+  drainage: "catDrainage",
+  water: "catWater",
+  others: "catOthers",
+};
 
 function resolveCategoryId(param) {
   if (!param) return CATEGORIES[0].id;
@@ -13,29 +23,94 @@ function resolveCategoryId(param) {
   return match ? match.id : CATEGORIES[0].id;
 }
 
+function parseCoord(value) {
+  if (value === null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Number(parsed.toFixed(6)) : null;
+}
+
+function guessCategoryId(text) {
+  const normalized = text.toLowerCase();
+  if (/pothole|road|asphalt|crack|footpath|divider/.test(normalized)) return "roads";
+  if (/garbage|trash|waste|dump|bin|litter/.test(normalized)) return "garbage";
+  if (/light|lamp|dark|bulb|pole/.test(normalized)) return "streetlights";
+  if (/drain|sewage|gutter|manhole|overflow|flood/.test(normalized)) return "drainage";
+  if (/water|pipe|leak|tap|supply/.test(normalized)) return "water";
+  return null;
+}
+
 export default function ReportIssuePage() {
   const location = useLocation();
-  const preselectedParam = new URLSearchParams(location.search).get("category");
+  const navigate = useNavigate();
+  const { t } = useLanguage();
+
+  const searchParams = new URLSearchParams(location.search);
+  const preselectedParam = searchParams.get("category");
+  const preselectedAddress = searchParams.get("address");
+  const preselectedLat = parseCoord(searchParams.get("lat"));
+  const preselectedLng = parseCoord(searchParams.get("lng"));
 
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState(() => resolveCategoryId(preselectedParam));
   const [wardId, setWardId] = useState(WARDS[0].id);
-  const [locationLabel, setLocationLabel] = useState("");
+  const [locationLabel, setLocationLabel] = useState(() => preselectedAddress || "");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("medium");
   const [photoDataUrl, setPhotoDataUrl] = useState("");
   const [photoName, setPhotoName] = useState("");
-  const [lat, setLat] = useState(null);
-  const [lng, setLng] = useState(null);
+  const [lat, setLat] = useState(preselectedLat);
+  const [lng, setLng] = useState(preselectedLng);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [suggestMsg, setSuggestMsg] = useState("");
   const [result, setResult] = useState(null);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
-    if (preselectedParam) {
-      setCategoryId(resolveCategoryId(preselectedParam));
+    const params = new URLSearchParams(location.search);
+    const cat = params.get("category");
+    const addr = params.get("address");
+    const nextLat = parseCoord(params.get("lat"));
+    const nextLng = parseCoord(params.get("lng"));
+
+    if (cat) setCategoryId(resolveCategoryId(cat));
+    if (addr) setLocationLabel(addr);
+    if (nextLat !== null && nextLng !== null) {
+      setLat(nextLat);
+      setLng(nextLng);
     }
-  }, [preselectedParam]);
+  }, [location.search]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  function getCategoryLabel(cat) {
+    const key = CATEGORY_KEY_MAP[cat?.id];
+    return key ? t(key) : cat?.label || cat?.id || "";
+  }
+
+  function handleSuggestCategory() {
+    const detected = guessCategoryId(`${title} ${description}`);
+    if (!detected) {
+      setSuggestMsg("Add a few words to the title or description first.");
+      return;
+    }
+    const matched = CATEGORIES.find((c) => c.id === detected);
+    if (matched) {
+      setCategoryId(matched.id);
+      setSuggestMsg(`${t("suggestCategory")}: ${getCategoryLabel(matched)}`);
+    } else {
+      setSuggestMsg("Could not match a category automatically.");
+    }
+  }
 
   async function handlePhotoChange(e) {
     const file = e.target.files?.[0];
@@ -44,7 +119,6 @@ export default function ReportIssuePage() {
       setPhotoName("");
       return;
     }
-
     setError("");
     try {
       const compressed = await fileToCompressedDataUrl(file);
@@ -57,13 +131,17 @@ export default function ReportIssuePage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!isOnline) {
+      setError(t("offlineDraftNote"));
+      return;
+    }
     setError("");
     setSubmitting(true);
 
     try {
       const selectedCat = CATEGORIES.find((c) => c.id === categoryId);
       const created = await createComplaint({
-        title: title.trim(),
+        title: title.trim() || `${selectedCat?.label || "Civic"} issue`,
         description: description.trim(),
         categoryId,
         wardId,
@@ -83,6 +161,7 @@ export default function ReportIssuePage() {
       setPhotoName("");
       setLat(null);
       setLng(null);
+      setSuggestMsg("");
     } catch (err) {
       setError(err?.message || "Could not submit complaint. Check Firestore rules.");
     } finally {
@@ -91,166 +170,345 @@ export default function ReportIssuePage() {
   }
 
   return (
-    <AppShell title="Report Issue">
-      <main style={{ maxWidth: 680, margin: "28px auto", padding: "0 20px 48px" }}>
-        <div className="cs-card" style={{ padding: 28 }}>
-          <h1 style={{ marginTop: 0, color: "var(--color-forest)" }}>Report a Civic Issue</h1>
-          <p style={{ color: "var(--color-muted)", marginTop: -8 }}>
-            Submit details and optional before-proof photo to get a live tracking reference ID.
-          </p>
+    <AppShell title={t("report")}>
+      <main style={{ maxWidth: 820, margin: "0 auto", padding: "20px 24px 36px" }}>
+        <p style={{ margin: "0 0 16px", fontSize: 13, color: "#5C6B63" }}>
+          {t("reportSubtitle")}
+        </p>
 
-          {result && (
+        <form onSubmit={handleSubmit}>
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1px solid #EAE5D9",
+              borderRadius: 16,
+              padding: 28,
+              display: "grid",
+              gap: 18,
+            }}
+          >
+            {/* Card header */}
             <div
               style={{
-                background: "#eaf5ef",
-                border: "1px solid var(--color-forest-soft)",
-                borderRadius: "var(--radius-sm)",
-                padding: 14,
-                marginBottom: 16,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: 12,
+                flexWrap: "wrap",
+                borderBottom: "1px solid #EFECE4",
+                paddingBottom: 16,
               }}
             >
-              <strong>Submitted!</strong> Your Reference ID is{" "}
-              <strong style={{ color: "var(--color-forest)" }}>{result.refNumber}</strong>.
+              <div>
+                <h1 style={{ margin: 0, fontSize: 22, color: "#14261E" }}>
+                  {t("reportCardTitle")}
+                </h1>
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "#5C6B63" }}>
+                  {t("reportCardHint")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSuggestCategory}
+                style={{
+                  background: "#1B4D38",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "8px 14px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                ✨ {t("suggestCategory")}
+              </button>
             </div>
-          )}
 
-          {error && (
-            <div className="cs-badge-urgent" style={{ borderRadius: 6, padding: 10, marginBottom: 16 }}>
-              {error}
-            </div>
-          )}
+            {suggestMsg && (
+              <div style={{ fontSize: 12, color: "#1B4D38", fontWeight: 600 }}>
+                {suggestMsg}
+              </div>
+            )}
 
-          <form onSubmit={handleSubmit} style={{ display: "grid", gap: 14 }}>
-            <label>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>Issue Title *</div>
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Large pothole near main market gate"
-                style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
-              />
-            </label>
+            {result && (
+              <div
+                style={{
+                  background: "#eaf5ef",
+                  border: "1px solid var(--color-forest-soft)",
+                  borderRadius: 10,
+                  padding: 14,
+                  fontSize: 14,
+                }}
+              >
+                <strong>{t("statusResolved") ? "✓" : ""}</strong>{" "}
+                <strong style={{ color: "var(--color-forest)" }}>{result.refNumber}</strong>
+              </div>
+            )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            {error && (
+              <div
+                className="cs-badge-urgent"
+                style={{ borderRadius: 8, padding: 10, fontSize: 13 }}
+              >
+                {error}
+              </div>
+            )}
+
+            {/* Category + Ward + Urgency */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 12,
+              }}
+            >
               <label>
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>Category</div>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                  {t("categoryLabel")}
+                </div>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #D6CFC0",
+                    background: "#FFFFFF",
+                  }}
                 >
                   {CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
+                    <option key={c.id} value={c.id}>
+                      {getCategoryLabel(c)}
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label>
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>Ward</div>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                  {t("wardLabel")}
+                </div>
                 <select
                   value={wardId}
                   onChange={(e) => setWardId(e.target.value)}
-                  style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #D6CFC0",
+                    background: "#FFFFFF",
+                  }}
                 >
                   {WARDS.map((w) => (
-                    <option key={w.id} value={w.id}>{w.name}</option>
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
                   ))}
                 </select>
               </label>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
-              <label>
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>Location / Landmark</div>
-                <input
-                  value={locationLabel}
-                  onChange={(e) => setLocationLabel(e.target.value)}
-                  placeholder="e.g., Opposite SBI ATM"
-                  style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
-                />
-              </label>
 
               <label>
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>Urgency</div>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                  {t("urgencyLabel")}
+                </div>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
-                  style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #D6CFC0",
+                    background: "#FFFFFF",
+                  }}
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                  <option value="low">{t("urgencyLow")}</option>
+                  <option value="medium">{t("urgencyMedium")}</option>
+                  <option value="high">{t("urgencyHigh")}</option>
+                  <option value="critical">{t("urgencyCritical")}</option>
                 </select>
               </label>
             </div>
 
+            {/* Address */}
             <label>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>Description *</div>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                {t("addressLabel")} *
+              </div>
+              <textarea
+                required
+                rows={3}
+                value={locationLabel}
+                onChange={(e) => setLocationLabel(e.target.value)}
+                placeholder={t("addressPlaceholder")}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #D6CFC0",
+                  resize: "vertical",
+                }}
+              />
+              <div style={{ fontSize: 12, color: "#6B7A72", marginTop: 4 }}>
+                {t("addressPrivacyNote")}
+              </div>
+            </label>
+
+            {/* Title */}
+            <label>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                {t("issueTitleLabel")}
+              </div>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("issueTitlePlaceholder")}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #D6CFC0",
+                }}
+              />
+            </label>
+
+            {/* Description */}
+            <label>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: "#14261E" }}>
+                {t("descriptionLabel")} *
+              </div>
               <textarea
                 required
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the issue and how it affects residents..."
-                style={{ width: "100%", padding: 10, borderRadius: 6, border: "1px solid var(--color-border)" }}
+                placeholder={t("descriptionPlaceholder")}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #D6CFC0",
+                  resize: "vertical",
+                }}
               />
             </label>
 
+            {/* Photo Evidence */}
             <div>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                Pin Exact Location (Optional)
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: "#14261E" }}>
+                {t("photoEvidence")}
               </div>
-              <LocationPickerMap
-                lat={lat}
-                lng={lng}
-                onSelect={(newLat, newLng) => {
-                  setLat(newLat);
-                  setLng(newLng);
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  border: "1px dashed #1B4D38",
+                  color: "#1B4D38",
+                  borderRadius: 8,
+                  padding: "9px 14px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  background: "#FAFBF9",
                 }}
-              />
-              <div style={{ fontSize: 12, color: "var(--color-muted)", marginTop: 4 }}>
-                {lat != null && lng != null
-                  ? `Pinned: ${lat}, ${lng}`
-                  : "Click on the map to drop a pin for this issue."}
-              </div>
-            </div>
-
-            <label>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>Before Photo (Optional)</div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid var(--color-border)", background: "var(--color-paper)" }}
-              />
+              >
+                <span>↑ {t("uploadPhoto")}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  style={{ display: "none" }}
+                />
+              </label>
               {photoName && (
-                <div style={{ fontSize: 12, color: "var(--color-muted)", marginTop: 4 }}>
-                  Attached: {photoName}
-                </div>
+                <span style={{ fontSize: 12, color: "#5C6B63", marginLeft: 10 }}>
+                  {photoName}
+                </span>
               )}
               {photoDataUrl && (
                 <img
                   src={photoDataUrl}
-                  alt="Before proof preview"
+                  alt={t("beforeProof")}
                   style={{
+                    display: "block",
                     marginTop: 10,
                     maxHeight: 220,
                     width: "100%",
                     objectFit: "cover",
-                    borderRadius: 8,
-                    border: "1px solid var(--color-border)",
+                    borderRadius: 10,
+                    border: "1px solid #E5DEC9",
                   }}
                 />
               )}
-            </label>
+            </div>
 
-            <button type="submit" disabled={submitting} className="cs-btn-primary">
-              {submitting ? "Submitting..." : "Submit Complaint"}
+            {/* Interactive Map */}
+            <LocationPickerMap
+              lat={lat}
+              lng={lng}
+              onSelect={(newLat, newLng) => {
+                setLat(newLat);
+                setLng(newLng);
+              }}
+            />
+          </div>
+
+          {/* Bottom Action Bar */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: 14,
+              marginTop: 16,
+              flexWrap: "wrap",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              style={{
+                background: "#FFFFFF",
+                color: "#14261E",
+                border: "1px solid #D6CFC0",
+                borderRadius: 8,
+                padding: "10px 18px",
+                fontWeight: 600,
+                fontSize: 14,
+                cursor: "pointer",
+              }}
+            >
+              {t("cancel")}
             </button>
-          </form>
-        </div>
+
+            {!isOnline && (
+              <span style={{ fontSize: 13, color: "#5C6B63" }}>
+                {t("offlineDraftNote")}
+              </span>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || !isOnline}
+              style={{
+                background: "#1B4D38",
+                color: "#FFFFFF",
+                border: "none",
+                borderRadius: 8,
+                padding: "10px 20px",
+                fontWeight: 600,
+                fontSize: 14,
+                opacity: submitting || !isOnline ? 0.65 : 1,
+                cursor: submitting || !isOnline ? "not-allowed" : "pointer",
+              }}
+            >
+              {submitting ? t("submitting") : `➤ ${t("submitReport")}`}
+            </button>
+          </div>
+        </form>
       </main>
     </AppShell>
   );

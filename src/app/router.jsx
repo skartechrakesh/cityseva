@@ -1,12 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import App from "../App";
-import PublicMapPage from "../pages/PublicMapPage";
-import PrivacyPage from "../pages/PrivacyPage";
+import PublicMapPage from "../features/public/PublicMapPage";
+import PrivacyPage from "../features/public/PrivacyPage";
 import ReportIssuePage from "../features/citizen/ReportIssuePage";
-import AuthorityDashboardPage from "../features/authority/AuthorityDashboardPage";
+import AuthorityOverviewPage from "../features/authority/AuthorityOverviewPage";
+import AuthorityQueuePage from "../features/authority/AuthorityQueuePage";
 import AuthorityLoginPage from "../features/authority/AuthorityLoginPage";
+import StaffProfilePage from "../features/authority/StaffProfilePage";
 import TrackComplaintPage from "../features/public/TrackComplaintPage";
-import ProtectedRoute from "../components/ProtectedRoute";
+import ProtectedRoute from "../components/ui/ProtectedRoute";
 
 export default function AppRouter() {
   return (
@@ -22,7 +24,23 @@ export default function AppRouter() {
           path="/authority"
           element={
             <ProtectedRoute>
-              <AuthorityDashboardPage />
+              <AuthorityOverviewPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/authority/queue"
+          element={
+            <ProtectedRoute>
+              <AuthorityQueuePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/authority/profile"
+          element={
+            <ProtectedRoute>
+              <StaffProfilePage />
             </ProtectedRoute>
           }
         />

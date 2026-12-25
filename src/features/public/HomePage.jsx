@@ -1,25 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import AppShell from "../components/AppShell";
-import { subscribeComplaints } from "../services/complaints";
-import { STATUS_LABELS } from "../constants/statuses";
+import AppShell from "../../components/layout/AppShell";
+import { useLanguage } from "../../context/LanguageContext";
+import { subscribeComplaints } from "../../services/complaints";
+import { STATUS_LABELS } from "../../constants/statuses";
 
 const CATEGORY_CARDS = [
-  { id: "roads", label: "Roads", icon: "🚧", tint: "#F3E8D2" },
-  { id: "garbage", label: "Garbage", icon: "🗑", tint: "#E4EFE8" },
-  { id: "streetlights", label: "Streetlights", icon: "💡", tint: "#F8EED8" },
-  { id: "drainage", label: "Drainage", icon: "🌊", tint: "#E2EEF2" },
-  { id: "water", label: "Water Leakage", icon: "💧", tint: "#E6EFEA" },
-  { id: "others", label: "Others", icon: "•••", tint: "#EFECE4" },
+  { id: "roads", labelKey: "catRoads", icon: "🚧", tint: "#F3E8D2" },
+  { id: "garbage", labelKey: "catGarbage", icon: "🗑", tint: "#E4EFE8" },
+  { id: "streetlights", labelKey: "catStreetlights", icon: "💡", tint: "#F8EED8" },
+  { id: "drainage", labelKey: "catDrainage", icon: "🌊", tint: "#E2EEF2" },
+  { id: "water", labelKey: "catWater", icon: "💧", tint: "#E6EFEA" },
+  { id: "others", labelKey: "catOthers", icon: "•••", tint: "#EFECE4" },
 ];
 
 const HOW_IT_WORKS = [
-  { step: "1", title: "Report", desc: "Describe the issue and enter its address." },
-  { step: "2", title: "Review", desc: "An officer checks your report." },
-  { step: "3", title: "Assign", desc: "The officer assigns a field team." },
-  { step: "4", title: "Resolve", desc: "The team uploads repair photos." },
-  { step: "5", title: "Verify", desc: "Confirm the repair or reopen your report." },
+  { step: "1", titleKey: "step1Title", descKey: "step1Desc" },
+  { step: "2", titleKey: "step2Title", descKey: "step2Desc" },
+  { step: "3", titleKey: "step3Title", descKey: "step3Desc" },
+  { step: "4", titleKey: "step4Title", descKey: "step4Desc" },
+  { step: "5", titleKey: "step5Title", descKey: "step5Desc" },
 ];
+
+const STATUS_KEY_MAP = {
+  pending: "statusPending",
+  assigned: "statusAssigned",
+  in_progress: "statusInProgress",
+  resolved: "statusResolved",
+  reopened: "statusReopened",
+};
 
 function CitySkylineIllustration() {
   return (
@@ -67,6 +76,7 @@ function CitySkylineIllustration() {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [trackRef, setTrackRef] = useState("");
@@ -107,16 +117,22 @@ export default function HomePage() {
     navigate(clean ? `/track?ref=${encodeURIComponent(clean)}` : "/track");
   }
 
+  function getLocalizedStatus(status) {
+    const key = STATUS_KEY_MAP[status];
+    if (key) return t(key);
+    return STATUS_LABELS[status] || status;
+  }
+
   const kpis = [
-    { label: "Total Issues", value: stats.total, icon: "📋", bg: "#EAF2EC", fg: "#1B4D38" },
-    { label: "Pending", value: stats.pending, icon: "🕒", bg: "#FBEAE8", fg: "#9B2226" },
-    { label: "In Progress", value: stats.inProgress, icon: "↻", bg: "#FDF3DC", fg: "#9C6615" },
-    { label: "Resolved", value: stats.resolved, icon: "✓", bg: "#E6F4EC", fg: "#1B4332" },
+    { label: t("totalIssues"), value: stats.total, icon: "📋", bg: "#EAF2EC", fg: "#1B4D38" },
+    { label: t("pending"), value: stats.pending, icon: "🕒", bg: "#FBEAE8", fg: "#9B2226" },
+    { label: t("inProgress"), value: stats.inProgress, icon: "↻", bg: "#FDF3DC", fg: "#9C6615" },
+    { label: t("resolved"), value: stats.resolved, icon: "✓", bg: "#E6F4EC", fg: "#1B4332" },
   ];
 
   return (
-    <AppShell title="Home">
-      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 28px 56px" }}>
+    <AppShell title={t("home")}>
+      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 28px 32px" }}>
         {/* Hero Card */}
         <section
           style={{
@@ -140,7 +156,7 @@ export default function HomePage() {
                 marginBottom: 12,
               }}
             >
-              — MUNICIPAL SERVICES PORTAL
+              {t("portalKicker")}
             </div>
 
             <h1
@@ -152,9 +168,9 @@ export default function HomePage() {
                 color: "#14261E",
               }}
             >
-              Your city,
+              {t("heroTitle1")}
               <br />
-              your voice.
+              {t("heroTitle2")}
             </h1>
 
             <p
@@ -166,7 +182,7 @@ export default function HomePage() {
                 lineHeight: 1.55,
               }}
             >
-              Report local issues, track progress, and help make your neighbourhood a better place to live.
+              {t("heroSubtitle")}
             </p>
 
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -186,7 +202,7 @@ export default function HomePage() {
                 }}
               >
                 <span>⊕</span>
-                <span>Report an Issue</span>
+                <span>{t("reportIssue")}</span>
               </Link>
 
               <Link
@@ -206,7 +222,7 @@ export default function HomePage() {
                 }}
               >
                 <span>🔍</span>
-                <span>Track a Complaint</span>
+                <span>{t("trackComplaint")}</span>
               </Link>
             </div>
           </div>
@@ -278,7 +294,7 @@ export default function HomePage() {
                 color: "#14261E",
               }}
             >
-              Explore by category
+              {t("exploreCategory")}
             </h2>
 
             <Link
@@ -290,7 +306,7 @@ export default function HomePage() {
                 fontWeight: 600,
               }}
             >
-              🗺 View issue map →
+              🗺 {t("viewIssueMap")}
             </Link>
           </div>
 
@@ -339,10 +355,10 @@ export default function HomePage() {
 
                   <div style={{ marginTop: 18 }}>
                     <div style={{ fontWeight: 700, fontSize: 15, color: "#14261E" }}>
-                      {cat.label}
+                      {t(cat.labelKey)}
                     </div>
                     <div style={{ fontSize: 12, color: "#6B7A72", marginTop: 3 }}>
-                      {loading ? "..." : `${count} reports`}
+                      {loading ? "..." : `${count} ${t("reports")}`}
                     </div>
                   </div>
                 </Link>
@@ -375,10 +391,10 @@ export default function HomePage() {
                 color: "#14261E",
               }}
             >
-              Track a Complaint
+              {t("trackComplaint")}
             </h3>
             <p style={{ margin: 0, fontSize: 14, color: "#5C6B63" }}>
-              Enter your complaint reference to check its current status.
+              {t("trackSubtitle")}
             </p>
           </div>
 
@@ -411,7 +427,7 @@ export default function HomePage() {
                 cursor: "pointer",
               }}
             >
-              🔍 Search
+              🔍 {t("search")}
             </button>
           </form>
         </section>
@@ -419,9 +435,9 @@ export default function HomePage() {
         {/* Recent Reports */}
         <section style={{ marginTop: 28 }}>
           {loading ? (
-            <div style={{ color: "#5C6B63", fontSize: 14 }}>Loading reports...</div>
+            <div style={{ color: "#5C6B63", fontSize: 14 }}>{t("loadingReports")}</div>
           ) : complaints.length === 0 ? (
-            <div style={{ color: "#5C6B63", fontSize: 14 }}>No reports submitted yet.</div>
+            <div style={{ color: "#5C6B63", fontSize: 14 }}>{t("noReportsYet")}</div>
           ) : (
             <div
               style={{
@@ -444,7 +460,7 @@ export default function HomePage() {
                   }}
                 >
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#1B4D38" }}>
-                    {item.refNumber} • {STATUS_LABELS[item.status] || item.status}
+                    {item.refNumber} • {getLocalizedStatus(item.status)}
                   </div>
                   <div style={{ fontWeight: 700, marginTop: 4, color: "#14261E" }}>
                     {item.title}
@@ -468,7 +484,7 @@ export default function HomePage() {
               color: "#14261E",
             }}
           >
-            How it works
+            {t("howItWorks")}
           </h2>
           <div
             style={{
@@ -495,36 +511,15 @@ export default function HomePage() {
                   >
                     {item.step}
                   </span>
-                  <strong style={{ fontSize: 15, color: "#14261E" }}>{item.title}</strong>
+                  <strong style={{ fontSize: 15, color: "#14261E" }}>{t(item.titleKey)}</strong>
                 </div>
                 <p style={{ margin: 0, fontSize: 13, color: "#5C6B63", lineHeight: 1.5 }}>
-                  {item.desc}
+                  {t(item.descKey)}
                 </p>
               </div>
             ))}
           </div>
         </section>
-
-        {/* Footer Strip */}
-        <footer
-          style={{
-            marginTop: 40,
-            background: "#164030",
-            color: "#E6EFEA",
-            borderRadius: 14,
-            padding: "16px 24px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            fontSize: 13,
-          }}
-        >
-          <strong style={{ color: "#FFFFFF", fontSize: 16 }}>CitySeva</strong>
-          <span>Report · Track · Resolve — From Reporting to Resolution</span>
-          <span style={{ color: "#B7CFC3" }}>No account required</span>
-        </footer>
       </div>
     </AppShell>
   );

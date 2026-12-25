@@ -1,325 +1,331 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../../services/firebase";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import AppShell from "../../components/layout/AppShell";
+import { useLanguage } from "../../context/LanguageContext";
+import { subscribeComplaints } from "../../services/complaints";
 import { STATUS_LABELS } from "../../constants/statuses";
-import { PRIORITY_LABELS } from "../../constants/priorities";
+
+const STORAGE_KEY = "cityseva_tracked_refs_v1";
+
+const STATUS_KEY_MAP = {
+  pending: "statusPending",
+  assigned: "statusAssigned",
+  in_progress: "statusInProgress",
+  resolved: "statusResolved",
+  reopened: "statusReopened",
+};
+
+function loadSavedRefs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRef(refNumber) {
+  const clean = refNumber.trim().toUpperCase();
+  if (!clean) return [];
+  const next = [clean, ...loadSavedRefs().filter((r) => r !== clean)].slice(0, 12);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+}
 
 export default function TrackComplaintPage() {
-  const [refInput, setRefInput] = useState("");
-  const [ticket, setTicket] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
+  const location = useLocation();
+  const { t } = useLanguage();
+  const initialRef = (new URLSearchParams(location.search).get("ref") || "").trim();
 
-  async function handleSearch(e) {
-    e.preventDefault();
-    const cleaned = refInput.trim().toUpperCase().replace(/^#/, "");
-    if (!cleaned) return;
+  const [queryRef, setQueryRef] = useState(initialRef);
+  const [savedRefs, setSavedRefs] = useState(() => loadSavedRefs());
+  const [complaints, setComplaints] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [retryTick, setRetryTick] = useState(0);
 
-    setLoading(true);
-    setError("");
-    setTicket(null);
-    setSearched(true);
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
-    try {
-      const q = query(
-        collection(db, "complaints"),
-        where("refNumber", "==", cleaned)
-      );
-      const snap = await getDocs(q);
-      if (snap.empty) {
-        setError(`No complaint found with Reference ID "${cleaned}".`);
-      } else {
-        setTicket({ id: snap.docs[0].id, ...snap.docs[0].data() });
-      }
-    } catch (err) {
-      setError(err?.message || "Failed to look up complaint.");
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (initialRef) {
+      setQueryRef(initialRef);
+      setSavedRefs(saveRef(initialRef));
     }
+  }, [initialRef]);
+
+  useEffect(() => {
+    setLoading(true);
+    const unsubscribe = subscribeComplaints(
+      (items) => {
+        setComplaints(items);
+        setLoading(false);
+      },
+      { status: "all" }
+    );
+    return () => unsubscribe();
+  }, [retryTick]);
+
+  function handleLookup(e) {
+    e.preventDefault();
+    const clean = queryRef.trim().toUpperCase();
+    if (!clean) return;
+    setQueryRef(clean);
+    setSavedRefs(saveRef(clean));
   }
 
+  function getLocalizedStatus(status) {
+    const key = STATUS_KEY_MAP[status];
+    return key ? t(key) : STATUS_LABELS[status] || status;
+  }
+
+  const normalizedQuery = queryRef.trim().toUpperCase();
+  const matchedComplaint = normalizedQuery
+    ? complaints.find((c) => (c.refNumber || "").toUpperCase() === normalizedQuery)
+    : null;
+
+  const myComplaints = complaints.filter((c) =>
+    savedRefs.includes((c.refNumber || "").toUpperCase())
+  );
+
+  const visibleList = matchedComplaint
+    ? [matchedComplaint, ...myComplaints.filter((c) => c.id !== matchedComplaint.id)]
+    : myComplaints;
+
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-cream)" }}>
-      <header
-        style={{
-          background: "var(--color-forest)",
-          color: "var(--color-paper)",
-          padding: "16px 24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Link
-          to="/"
+    <AppShell title={t("myIssues")}>
+      {!isOnline && (
+        <div
           style={{
-            color: "var(--color-paper)",
-            fontWeight: 700,
-            fontSize: 20,
-            textDecoration: "none",
+            background: "#E7EFEA",
+            color: "#1B4332",
+            padding: "10px 24px",
+            textAlign: "center",
+            fontSize: 13,
+            borderBottom: "1px solid #D3E0D8",
           }}
         >
-          CitySeva{" "}
-          <span style={{ color: "var(--color-gold-light)" }}>• Track</span>
-        </Link>
-        <nav style={{ display: "flex", gap: 16 }}>
-          <Link to="/citizen" style={{ color: "var(--color-paper)" }}>
-            Citizen
-          </Link>
-          <Link to="/authority" style={{ color: "var(--color-gold-light)" }}>
-            Authority
-          </Link>
-        </nav>
-      </header>
-
-      <main style={{ maxWidth: 680, margin: "32px auto", padding: "0 20px" }}>
-        <div className="cs-card" style={{ padding: 28 }}>
-          <h1 style={{ marginTop: 0, color: "var(--color-forest)" }}>
-            Track Your Complaint
-          </h1>
-          <p style={{ color: "var(--color-muted)", marginTop: -8 }}>
-            Enter your reference ID (for example, <strong>CS-1234</strong>) to
-            check live status and activity history.
-          </p>
-
-          <form
-            onSubmit={handleSearch}
-            style={{ display: "flex", gap: 10, marginTop: 16 }}
+          {t("offlineBanner")}{" "}
+          <button
+            type="button"
+            onClick={() => setRetryTick((tick) => tick + 1)}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              color: "#14261E",
+              fontWeight: 700,
+              textDecoration: "underline",
+              cursor: "pointer",
+            }}
           >
-            <input
-              required
-              value={refInput}
-              onChange={(e) => setRefInput(e.target.value)}
-              placeholder="e.g., CS-4821"
-              style={{
-                flex: 1,
-                padding: 10,
-                borderRadius: 6,
-                border: "1px solid var(--color-border)",
-              }}
-            />
-            <button type="submit" disabled={loading} className="cs-btn-primary">
-              {loading ? "Searching..." : "Track"}
-            </button>
-          </form>
+            {t("retry")}
+          </button>
+        </div>
+      )}
 
-          {searched && error && (
-            <div
-              className="cs-badge-urgent"
-              style={{ borderRadius: 6, padding: 10, marginTop: 16 }}
-            >
-              {error}
-            </div>
-          )}
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: "22px 28px 36px" }}>
+        <p style={{ margin: "0 0 18px", fontSize: 13, color: "#5C6B63" }}>
+          {t("trackPageNote")}
+        </p>
 
-          {ticket && (
-            <div
-              style={{
-                marginTop: 20,
-                padding: 18,
-                border: "1px solid var(--color-border)",
-                borderRadius: 8,
-                background: "var(--color-paper)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                }}
-              >
-                <h2 style={{ margin: 0, color: "var(--color-forest)" }}>
-                  {ticket.refNumber}
-                </h2>
-                <span
+        {/* Lookup Bar */}
+        <form
+          onSubmit={handleLookup}
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5D9",
+            borderRadius: 14,
+            padding: 18,
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 24,
+          }}
+        >
+          <input
+            value={queryRef}
+            onChange={(e) => setQueryRef(e.target.value)}
+            placeholder={t("trackPlaceholder")}
+            style={{
+              flex: "1 1 240px",
+              padding: "10px 14px",
+              borderRadius: 10,
+              border: "1px solid #D6CFC0",
+              fontSize: 14,
+            }}
+          />
+          <button
+            type="submit"
+            style={{
+              background: "#1B4D38",
+              color: "#FFFFFF",
+              border: "none",
+              borderRadius: 10,
+              padding: "10px 20px",
+              fontWeight: 600,
+              fontSize: 14,
+              cursor: "pointer",
+            }}
+          >
+            {t("trackReferenceBtn")}
+          </button>
+        </form>
+
+        {/* Heading */}
+        <h1
+          style={{
+            margin: "0 0 16px",
+            fontSize: 20,
+            color: "#14261E",
+            fontWeight: 700,
+          }}
+        >
+          {t("myComplaints")} ({loading ? "..." : visibleList.length})
+        </h1>
+
+        {normalizedQuery && !loading && !matchedComplaint && (
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1px solid #EAE5D9",
+              borderRadius: 12,
+              padding: 16,
+              marginBottom: 16,
+              fontSize: 14,
+              color: "#5C6B63",
+            }}
+          >
+            No complaint found matching <strong>{normalizedQuery}</strong>.
+          </div>
+        )}
+
+        {loading ? (
+          <div style={{ color: "#5C6B63", fontSize: 14 }}>{t("loadingComplaints")}</div>
+        ) : visibleList.length === 0 ? (
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1px solid #EAE5D9",
+              borderRadius: 14,
+              padding: 24,
+              color: "#5C6B63",
+              fontSize: 14,
+            }}
+          >
+            {t("noSavedComplaints")}
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 16 }}>
+            {visibleList.map((item) => {
+              const timeline = Array.isArray(item.timeline) ? item.timeline : [];
+              return (
+                <article
+                  key={item.id}
                   style={{
-                    background: "var(--color-cream)",
-                    color: "var(--color-forest)",
-                    border: "1px solid var(--color-gold)",
-                    borderRadius: 999,
-                    padding: "4px 12px",
-                    fontSize: 13,
-                    fontWeight: 700,
+                    background: "#FFFFFF",
+                    border: "1px solid #EAE5D9",
+                    borderRadius: 16,
+                    padding: 22,
                   }}
                 >
-                  {STATUS_LABELS[ticket.status] || ticket.status}
-                </span>
-              </div>
-
-              <h3 style={{ marginBottom: 6 }}>{ticket.title}</h3>
-              <p style={{ color: "var(--color-muted)", marginTop: 0 }}>
-                {ticket.description}
-              </p>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 8,
-                  fontSize: 14,
-                  marginTop: 12,
-                  color: "var(--color-text)",
-                }}
-              >
-                <div>
-                  <strong>Department:</strong>{" "}
-                  {ticket.assignedDept || "Unassigned"}
-                </div>
-                <div>
-                  <strong>Ward:</strong> {ticket.wardId}
-                </div>
-                <div>
-                  <strong>Urgency:</strong>{" "}
-                  {PRIORITY_LABELS[ticket.priority] || ticket.priority}
-                </div>
-                <div>
-                  <strong>Landmark:</strong> {ticket.locationLabel || "N/A"}
-                </div>
-              </div>
-
-              {/* Before & After Proof Photos */}
-              {(ticket.photoUrl || ticket.afterPhotoUrl) && (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: 12,
-                    marginTop: 16,
-                  }}
-                >
-                  {ticket.photoUrl && (
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "var(--color-muted)",
-                          marginBottom: 4,
-                        }}
-                      >
-                        Before Proof
-                      </div>
-                      <img
-                        src={ticket.photoUrl}
-                        alt="Before resolution"
-                        style={{
-                          width: "100%",
-                          height: 180,
-                          objectFit: "cover",
-                          borderRadius: 8,
-                          border: "1px solid var(--color-border)",
-                        }}
-                      />
-                    </div>
-                  )}
-                  {ticket.afterPhotoUrl && (
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "var(--color-forest)",
-                          marginBottom: 4,
-                        }}
-                      >
-                        After Proof
-                      </div>
-                      <img
-                        src={ticket.afterPhotoUrl}
-                        alt="After resolution"
-                        style={{
-                          width: "100%",
-                          height: 180,
-                          objectFit: "cover",
-                          borderRadius: 8,
-                          border: "1px solid var(--color-border)",
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Status Timeline / Audit Trail */}
-              {Array.isArray(ticket.timeline) && ticket.timeline.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 22,
-                    paddingTop: 16,
-                    borderTop: "1px solid var(--color-border)",
-                  }}
-                >
-                  <h4
-                    style={{
-                      margin: "0 0 12px 0",
-                      color: "var(--color-forest)",
-                      fontSize: 15,
-                    }}
-                  >
-                    Activity Timeline
-                  </h4>
                   <div
                     style={{
-                      display: "grid",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
                       gap: 12,
-                      borderLeft: "2px solid var(--color-gold)",
-                      paddingLeft: 16,
-                      marginLeft: 6,
+                      flexWrap: "wrap",
                     }}
                   >
-                    {ticket.timeline.map((entry, idx) => (
-                      <div key={idx} style={{ position: "relative" }}>
-                        <span
-                          style={{
-                            position: "absolute",
-                            left: -23,
-                            top: 4,
-                            width: 10,
-                            height: 10,
-                            borderRadius: "50%",
-                            background:
-                              idx === ticket.timeline.length - 1
-                                ? "var(--color-forest)"
-                                : "var(--color-gold)",
-                            border: "2px solid var(--color-paper)",
-                          }}
-                        />
-                        <div style={{ fontWeight: 700, fontSize: 14 }}>
-                          {STATUS_LABELS[entry.status] || entry.status}
-                        </div>
-                        <div
-                          style={{
-                            color: "var(--color-muted)",
-                            fontSize: 13,
-                          }}
-                        >
-                          {entry.note}
-                        </div>
-                        {entry.at && (
-                          <div
-                            style={{
-                              color: "var(--color-muted)",
-                              fontSize: 12,
-                              marginTop: 2,
-                            }}
-                          >
-                            {new Date(entry.at).toLocaleString()}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#1B4D38" }}>
+                      {item.refNumber} • {getLocalizedStatus(item.status)}
+                    </div>
+                    <div style={{ fontSize: 12, color: "#6B7A72" }}>
+                      {item.wardId} {item.assignedDept ? `• ${item.assignedDept}` : ""}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+
+                  <h2 style={{ margin: "6px 0 8px", fontSize: 19, color: "#14261E" }}>
+                    {item.title}
+                  </h2>
+
+                  {item.description && (
+                    <p style={{ margin: "0 0 12px", color: "#43534B", fontSize: 14, lineHeight: 1.55 }}>
+                      {item.description}
+                    </p>
+                  )}
+
+                  {(item.photoUrl || item.afterPhotoUrl) && (
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                        gap: 12,
+                        marginTop: 12,
+                      }}
+                    >
+                      {item.photoUrl && (
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "#5C6B63", marginBottom: 4 }}>
+                            {t("beforeProof")}
+                          </div>
+                          <img
+                            src={item.photoUrl}
+                            alt={t("beforeProof")}
+                            style={{ width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: 10 }}
+                          />
+                        </div>
+                      )}
+                      {item.afterPhotoUrl && (
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "#1B4332", marginBottom: 4 }}>
+                            {t("afterProof")}
+                          </div>
+                          <img
+                            src={item.afterPhotoUrl}
+                            alt={t("afterProof")}
+                            style={{ width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: 10 }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {timeline.length > 0 && (
+                    <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #EFECE4" }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "#14261E", marginBottom: 8 }}>
+                        {t("auditTimeline")}
+                      </div>
+                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "#43534B", display: "grid", gap: 4 }}>
+                        {timeline.map((entry, idx) => (
+                          <li key={idx}>
+                            <strong>{getLocalizedStatus(entry.status)}</strong>
+                            {entry.note ? ` — ${entry.note}` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </AppShell>
   );
 }
