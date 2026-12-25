@@ -1,14 +1,24 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import AppShell from "../../components/AppShell";
 import { CATEGORIES } from "../../constants/categories";
 import { WARDS } from "../../constants/wards";
 import { createComplaint } from "../../services/complaints";
 import { fileToCompressedDataUrl } from "../../services/media";
 import LocationPickerMap from "../../components/LocationPickerMap";
 
+function resolveCategoryId(param) {
+  if (!param) return CATEGORIES[0].id;
+  const match = CATEGORIES.find((c) => c.id.toLowerCase() === param.toLowerCase());
+  return match ? match.id : CATEGORIES[0].id;
+}
+
 export default function ReportIssuePage() {
+  const location = useLocation();
+  const preselectedParam = new URLSearchParams(location.search).get("category");
+
   const [title, setTitle] = useState("");
-  const [categoryId, setCategoryId] = useState(CATEGORIES[0].id);
+  const [categoryId, setCategoryId] = useState(() => resolveCategoryId(preselectedParam));
   const [wardId, setWardId] = useState(WARDS[0].id);
   const [locationLabel, setLocationLabel] = useState("");
   const [description, setDescription] = useState("");
@@ -20,6 +30,12 @@ export default function ReportIssuePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (preselectedParam) {
+      setCategoryId(resolveCategoryId(preselectedParam));
+    }
+  }, [preselectedParam]);
 
   async function handlePhotoChange(e) {
     const file = e.target.files?.[0];
@@ -75,27 +91,8 @@ export default function ReportIssuePage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-cream)" }}>
-      <header
-        style={{
-          background: "var(--color-forest)",
-          color: "var(--color-paper)",
-          padding: "16px 24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Link to="/" style={{ color: "var(--color-paper)", fontWeight: 700, fontSize: 20, textDecoration: "none" }}>
-          CitySeva <span style={{ color: "var(--color-gold-light)" }}>• Citizen</span>
-        </Link>
-        <nav style={{ display: "flex", gap: 16 }}>
-          <Link to="/track" style={{ color: "var(--color-paper)" }}>Track</Link>
-          <Link to="/authority" style={{ color: "var(--color-gold-light)" }}>Authority</Link>
-        </nav>
-      </header>
-
-      <main style={{ maxWidth: 680, margin: "32px auto", padding: "0 20px" }}>
+    <AppShell title="Report Issue">
+      <main style={{ maxWidth: 680, margin: "28px auto", padding: "0 20px 48px" }}>
         <div className="cs-card" style={{ padding: 28 }}>
           <h1 style={{ marginTop: 0, color: "var(--color-forest)" }}>Report a Civic Issue</h1>
           <p style={{ color: "var(--color-muted)", marginTop: -8 }}>
@@ -255,6 +252,6 @@ export default function ReportIssuePage() {
           </form>
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 }
