@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import App from "../App";
 import PublicMapPage from "../features/public/PublicMapPage";
 import PrivacyPage from "../features/public/PrivacyPage";
@@ -12,7 +12,7 @@ import ProtectedRoute from "../components/ui/ProtectedRoute";
 
 export default function AppRouter() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/map" element={<PublicMapPage />} />
@@ -46,6 +46,6 @@ export default function AppRouter() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
