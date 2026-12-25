@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../../services/firebase";
 import { LANGUAGES, useLanguage } from "../../context/LanguageContext";
@@ -28,11 +28,16 @@ const SHELL_COPY = {
 
 export default function AppShell({ title = "Home", children }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { lang, setLang, t } = useLanguage();
   const copy = SHELL_COPY[lang] || SHELL_COPY.en;
 
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [staffUser, setStaffUser] = useState(() => auth.currentUser);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 900 : false
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -40,6 +45,20 @@ export default function AppShell({ title = "Home", children }) {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 900;
+      setIsMobile(mobile);
+      if (!mobile) setDrawerOpen(false);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile) setDrawerOpen(false);
+  }, [location.pathname, isMobile]);
 
   const citizenNavItems = [
     { to: "/", label: t("home"), icon: "⌂", end: true },
@@ -58,16 +77,39 @@ export default function AppShell({ title = "Home", children }) {
   const navItems = staffUser ? staffNavItems : citizenNavItems;
 
   async function handleSignOut() {
+    setDrawerOpen(false);
     navigate("/", { replace: true });
     await signOut(auth);
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--color-cream)" }}>
-      {/* Forest Green Sticky Sidebar */}
+    <div
+      style={{
+        display: "flex",
+        minHeight: "100vh",
+        width: "100%",
+        background: "var(--color-cream)",
+      }}
+    >
+      {/* Mobile Backdrop Overlay */}
+      {isMobile && drawerOpen && (
+        <div
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(13, 41, 28, 0.45)",
+            backdropFilter: "blur(2px)",
+            zIndex: 90,
+          }}
+        />
+      )}
+
+      {/* Forest Green Sidebar (Sticky on Desktop, Slide-over Drawer on Mobile) */}
       <aside
         style={{
-          width: 228,
+          width: isMobile ? 260 : 228,
           background: "#164030",
           color: "#F8F6F0",
           display: "flex",
@@ -75,42 +117,84 @@ export default function AppShell({ title = "Home", children }) {
           justifyContent: "space-between",
           padding: "20px 14px",
           flexShrink: 0,
-          position: "sticky",
+          position: isMobile ? "fixed" : "sticky",
           top: 0,
+          left: 0,
+          alignSelf: "flex-start",
           height: "100vh",
+          overflowY: "auto",
           boxSizing: "border-box",
+          zIndex: 100,
+          transform: isMobile
+            ? drawerOpen
+              ? "translateX(0)"
+              : "translateX(-100%)"
+            : "none",
+          transition: isMobile ? "transform 0.24s cubic-bezier(0.4, 0, 0.2, 1)" : "none",
+          boxShadow: isMobile && drawerOpen ? "6px 0 24px rgba(0, 0, 0, 0.22)" : "none",
         }}
       >
         <div>
-          <Link
-            to={staffUser ? "/authority" : "/"}
+          <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 10,
-              color: "#FFFFFF",
-              textDecoration: "none",
-              fontWeight: 700,
-              fontSize: 21,
+              justifyContent: "space-between",
               padding: "0 8px 26px",
             }}
           >
-            <span
+            <Link
+              to={staffUser ? "/authority" : "/"}
+              onClick={() => isMobile && setDrawerOpen(false)}
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: "50%",
-                background: "#F5F1E6",
-                color: "#164030",
-                display: "grid",
-                placeItems: "center",
-                fontSize: 15,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                color: "#FFFFFF",
+                textDecoration: "none",
+                fontWeight: 700,
+                fontSize: 21,
               }}
             >
-              🏛
-            </span>
-            <span>CitySeva</span>
-          </Link>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: "#F5F1E6",
+                  color: "#164030",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 15,
+                }}
+              >
+                🏛
+              </span>
+              <span>CitySeva</span>
+            </Link>
+
+            {isMobile && (
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setDrawerOpen(false)}
+                style={{
+                  background: "rgba(255, 255, 255, 0.12)",
+                  border: "none",
+                  color: "#FFFFFF",
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  fontSize: 16,
+                  cursor: "pointer",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </div>
 
           <nav style={{ display: "grid", gap: 6 }}>
             {navItems.map((item) => (
@@ -118,6 +202,7 @@ export default function AppShell({ title = "Home", children }) {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                onClick={() => isMobile && setDrawerOpen(false)}
                 style={({ isActive }) => ({
                   display: "flex",
                   alignItems: "center",
@@ -143,7 +228,10 @@ export default function AppShell({ title = "Home", children }) {
 
         <button
           type="button"
-          onClick={() => alert("Ask CitySeva assistant coming soon!")}
+          onClick={() => {
+            if (isMobile) setDrawerOpen(false);
+            alert("Ask CitySeva assistant coming soon!");
+          }}
           style={{
             display: "flex",
             alignItems: "center",
@@ -164,35 +252,80 @@ export default function AppShell({ title = "Home", children }) {
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minWidth: 0,
+          width: "100%",
+        }}
+      >
         {/* Top Header */}
         <header
           style={{
             height: 64,
             background: "#FFFFFF",
             borderBottom: "1px solid #EAE5D9",
-            padding: "0 28px",
+            padding: isMobile ? "0 14px" : "0 28px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 10,
+            position: "sticky",
+            top: 0,
+            zIndex: 50,
           }}
         >
-          <div style={{ fontSize: 15, fontWeight: 700, color: "#1A2E25" }}>
-            {title}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            {isMobile && (
+              <button
+                type="button"
+                aria-label="Open navigation menu"
+                onClick={() => setDrawerOpen(true)}
+                style={{
+                  background: "#F5F1E6",
+                  border: "1px solid #E2DAC9",
+                  color: "#164030",
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  fontSize: 18,
+                  cursor: "pointer",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                ☰
+              </button>
+            )}
+            <div
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#1A2E25",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {title}
+            </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 16, flexShrink: 0 }}>
             <select
               aria-label="Language"
               value={lang}
               onChange={(e) => setLang(e.target.value)}
               style={{
-                padding: "6px 10px",
+                padding: isMobile ? "6px 8px" : "6px 10px",
                 borderRadius: 8,
                 border: "1px solid #D6CFC0",
                 background: "#FFFFFF",
                 color: "#1A2E25",
-                fontSize: 13,
+                fontSize: isMobile ? 12 : 13,
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -205,26 +338,28 @@ export default function AppShell({ title = "Home", children }) {
             </select>
 
             {staffUser ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Link
-                  to="/authority/profile"
-                  title={staffUser.email || copy.profile}
-                  style={{
-                    background: "#EAF2EC",
-                    color: "#1B4D38",
-                    textDecoration: "none",
-                    padding: "7px 12px",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    maxWidth: 180,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {staffUser.email || copy.profile}
-                </Link>
+              <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 10 }}>
+                {!isMobile && (
+                  <Link
+                    to="/authority/profile"
+                    title={staffUser.email || copy.profile}
+                    style={{
+                      background: "#EAF2EC",
+                      color: "#1B4D38",
+                      textDecoration: "none",
+                      padding: "7px 12px",
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      maxWidth: 180,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {staffUser.email || copy.profile}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleSignOut}
@@ -232,9 +367,9 @@ export default function AppShell({ title = "Home", children }) {
                     background: "#1B4D38",
                     color: "#FFFFFF",
                     border: "none",
-                    padding: "8px 14px",
+                    padding: isMobile ? "7px 10px" : "8px 14px",
                     borderRadius: 8,
-                    fontSize: 13,
+                    fontSize: isMobile ? 12 : 13,
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
@@ -250,32 +385,34 @@ export default function AppShell({ title = "Home", children }) {
                   background: "#1B4D38",
                   color: "#FFFFFF",
                   border: "none",
-                  padding: "8px 16px",
+                  padding: isMobile ? "7px 10px" : "8px 16px",
                   borderRadius: 8,
-                  fontSize: 13,
+                  fontSize: isMobile ? 12 : 13,
                   fontWeight: 600,
                   cursor: "pointer",
+                  whiteSpace: "nowrap",
                 }}
               >
-                →] {t("staffSignIn")}
+                {isMobile ? "→]" : `→] ${t("staffSignIn")}`}
               </button>
             )}
           </div>
         </header>
 
-        <main style={{ flex: 1 }}>{children}</main>
+        <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
 
         {/* Full-Width Edge-to-Edge Footer */}
         <footer
           style={{
             background: "#122B21",
             color: "#E6EFEA",
-            padding: "16px 28px",
+            padding: isMobile ? "16px 18px" : "16px 28px",
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "center",
+            alignItems: isMobile ? "flex-start" : "center",
+            flexDirection: isMobile ? "column" : "row",
             flexWrap: "wrap",
-            gap: 12,
+            gap: isMobile ? 6 : 12,
             fontSize: 13,
             borderTop: "1px solid #1E3F31",
           }}
