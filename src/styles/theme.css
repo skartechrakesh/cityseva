@@ -1,0 +1,78 @@
+:root {
+  /* Palette: Forest green, gold, pale cream, paper white, blood red */
+  --color-forest: #143d29;
+  --color-forest-dark: #0d291c;
+  --color-forest-soft: #1f573c;
+  --color-gold: #c99a2e;
+  --color-gold-light: #e5c36a;
+  --color-cream: #f5efe2;
+  --color-paper: #fcfbf7;
+  --color-blood-red: #8f1d1d;
+  --color-blood-red-soft: #fbeaea;
+
+  /* Neutrals & Borders */
+  --color-text: #18221d;
+  --color-muted: #526159;
+  --color-border: #dfd6c3;
+
+  /* Typography */
+  --font-sans: "Upen Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-card: 0 6px 20px rgba(20, 61, 41, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--color-cream);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.cs-card {
+  background: var(--color-paper);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.cs-btn-primary {
+  background: var(--color-forest);
+  color: var(--color-paper);
+  border: 1px solid var(--color-forest-dark);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cs-btn-gold {
+  background: var(--color-gold);
+  color: var(--color-forest-dark);
+  border: 1px solid var(--color-gold-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cs-badge-urgent {
+  background: var(--color-blood-red-soft);
+  color: var(--color-blood-red);
+  border: 1px solid rgba(143, 29, 29, 0.25);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
