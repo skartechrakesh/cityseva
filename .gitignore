@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Built APKs & Artifacts
+cityseva-debug-apk/
+cityseva-debug-apk.zip
+*.apk
