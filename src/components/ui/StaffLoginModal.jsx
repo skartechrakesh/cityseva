@@ -1,3 +1,4 @@
+import Recovery from "./Recovery";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
@@ -72,7 +73,7 @@ export default function StaffLoginModal({ isOpen, onClose }) {
 
   return (
     <div
-      onClick={onClose}
+      className="staff-overlay" onClick={onClose}
       style={{
         position: "fixed",
         inset: 0,
@@ -221,6 +222,7 @@ export default function StaffLoginModal({ isOpen, onClose }) {
           >
             {submitting ? copy.signingIn : copy.signIn}
           </button>
+        <Recovery email={email}/>
         </form>
       </div>
     </div>

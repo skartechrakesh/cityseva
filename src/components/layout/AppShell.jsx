@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import Preferences from "./Preferences";
+import Guide from "./Guide";
+import MobileTabs, { icons } from "./MobileTabs";
+import { LogIn, Menu, CircleHelp, Landmark, MessagesSquare } from "lucide-react";
+import { createElement, useEffect, useState } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../../services/firebase";
@@ -60,18 +64,36 @@ export default function AppShell({ title = "Home", children }) {
     if (isMobile) setDrawerOpen(false);
   }, [location.pathname, isMobile]);
 
+  const [help,setHelp] = useState(false);
+  useEffect(() => {
+    function closePanel(e) {
+      if (e.type === "keydown" && e.key !== "Escape") return;
+      if (help) setHelp(false);
+      else if (showStaffModal) setShowStaffModal(false);
+      else if (drawerOpen) setDrawerOpen(false);
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("city-back", closePanel);
+    window.addEventListener("keydown", closePanel);
+    return () => {
+      window.removeEventListener("city-back", closePanel);
+      window.removeEventListener("keydown", closePanel);
+    };
+  },[help, showStaffModal, drawerOpen]);
+
   const citizenNavItems = [
-    { to: "/", label: t("home"), icon: "⌂", end: true },
-    { to: "/citizen", label: t("report"), icon: "⊕", end: false },
-    { to: "/map", label: t("map"), icon: "🗺", end: false },
-    { to: "/track", label: t("myIssues"), icon: "☰", end: false },
-    { to: "/privacy", label: t("privacy"), icon: "🛡", end: false },
+    { to: "/", label: t("home"), end: true },
+    { to: "/citizen", label: t("report"), end: false },
+    { to: "/map", label: t("map"), end: false },
+    { to: "/track", label: t("myIssues"), end: false },
+    { to: "/privacy", label: t("privacy"), end: false },
   ];
 
   const staffNavItems = [
-    { to: "/authority", label: copy.dashboard, icon: "📊", end: true },
-    { to: "/authority/queue", label: copy.queue, icon: "🗂", end: true },
-    { to: "/authority/profile", label: copy.profile, icon: "👤", end: true },
+    { to: "/authority", label: copy.dashboard, end: true },
+    { to: "/authority/queue", label: copy.queue, end: true },
+    { to: "/authority/profile", label: copy.profile, end: true },
   ];
 
   const navItems = staffUser ? staffNavItems : citizenNavItems;
@@ -83,10 +105,7 @@ export default function AppShell({ title = "Home", children }) {
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        minHeight: "100vh",
+    <div className="city-shell" data-page={location.pathname} style={{ display: "flex", minHeight: "100dvh",
         width: "100%",
         background: "var(--color-cream)",
       }}
@@ -107,7 +126,7 @@ export default function AppShell({ title = "Home", children }) {
       )}
 
       {/* Forest Green Sidebar (Sticky on Desktop, Slide-over Drawer on Mobile) */}
-      <aside
+      <aside inert={isMobile && !drawerOpen}
         style={{
           width: isMobile ? 260 : 228,
           background: "#164030",
@@ -168,7 +187,7 @@ export default function AppShell({ title = "Home", children }) {
                   fontSize: 15,
                 }}
               >
-                🏛
+                <Landmark size={18}/>
               </span>
               <span>CitySeva</span>
             </Link>
@@ -218,19 +237,20 @@ export default function AppShell({ title = "Home", children }) {
                 })}
               >
                 <span style={{ fontSize: 16, width: 20, textAlign: "center" }}>
-                  {item.icon}
+                  {createElement(icons[item.to], {size:20})}
                 </span>
                 <span>{item.label}</span>
               </NavLink>
             ))}
           </nav>
+          <Preferences/>
         </div>
 
         <button
           type="button"
           onClick={() => {
             if (isMobile) setDrawerOpen(false);
-            alert("Ask CitySeva assistant coming soon!");
+            setHelp(true);
           }}
           style={{
             display: "flex",
@@ -246,7 +266,7 @@ export default function AppShell({ title = "Home", children }) {
             textAlign: "left",
           }}
         >
-          <span>💬</span>
+          <MessagesSquare size={20}/>
           <span>{t("askCitySeva")}</span>
         </button>
       </aside>
@@ -297,7 +317,7 @@ export default function AppShell({ title = "Home", children }) {
                   flexShrink: 0,
                 }}
               >
-                ☰
+                <Menu size={21} />
               </button>
             )}
             <div
@@ -310,11 +330,12 @@ export default function AppShell({ title = "Home", children }) {
                 textOverflow: "ellipsis",
               }}
             >
-              {title}
+              {isMobile && location.pathname === "/" ? "CitySeva" : title}
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 16, flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 3 : 16, flexShrink: 0 }}>
+            {isMobile && <button className="guide-open" aria-label={t("askCitySeva")} onClick={()=>setHelp(true)}><CircleHelp size={22}/></button>}
             <select
               aria-label="Language"
               value={lang}
@@ -332,7 +353,7 @@ export default function AppShell({ title = "Home", children }) {
             >
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
-                  🌐 {l.label}
+                  {l.label}
                 </option>
               ))}
             </select>
@@ -380,7 +401,7 @@ export default function AppShell({ title = "Home", children }) {
             ) : (
               <button
                 type="button"
-                onClick={() => setShowStaffModal(true)}
+                aria-label={t("staffSignIn")} onClick={() => setShowStaffModal(true)}
                 style={{
                   background: "#1B4D38",
                   color: "#FFFFFF",
@@ -393,16 +414,16 @@ export default function AppShell({ title = "Home", children }) {
                   whiteSpace: "nowrap",
                 }}
               >
-                {isMobile ? "→]" : `→] ${t("staffSignIn")}`}
+                {isMobile ? <LogIn size={19} /> : `→] ${t("staffSignIn")}`}
               </button>
             )}
           </div>
         </header>
 
-        <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
+        <main key={location.pathname} className="motion-page" style={{ flex: 1, minWidth: 0 }}>{children}</main>
 
         {/* Full-Width Edge-to-Edge Footer */}
-        <footer
+        {isMobile ? <MobileTabs items={staffUser ? staffNavItems : [citizenNavItems[0], citizenNavItems[2], citizenNavItems[1], ...citizenNavItems.slice(3)]} /> : <footer
           style={{
             background: "#122B21",
             color: "#E6EFEA",
@@ -420,9 +441,10 @@ export default function AppShell({ title = "Home", children }) {
           <strong style={{ color: "#FFFFFF", fontSize: 16 }}>CitySeva</strong>
           <span style={{ color: "#DCE7E0" }}>{t("tagline")}</span>
           <span style={{ color: "#B7CFC3", fontSize: 12 }}>{t("noAccount")}</span>
-        </footer>
+        </footer>}
       </div>
 
+      {help && <Guide close={()=>setHelp(false)}/>}
       <StaffLoginModal
         isOpen={showStaffModal}
         onClose={() => setShowStaffModal(false)}

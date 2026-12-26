@@ -1,3 +1,4 @@
+import Outbox from "../../components/ui/Outbox";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
@@ -31,6 +32,7 @@ function saveRef(refNumber) {
   const next = [clean, ...loadSavedRefs().filter((r) => r !== clean)].slice(0, 12);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("tracking"));
   } catch {
     // Ignore storage quota errors
   }
@@ -50,11 +52,14 @@ export default function TrackComplaintPage() {
   const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
+    const update=()=>setSavedRefs(loadSavedRefs());
+    window.addEventListener("tracking",update);
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     return () => {
+      window.removeEventListener("tracking",update);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
@@ -142,7 +147,7 @@ export default function TrackComplaintPage() {
           {t("trackPageNote")}
         </p>
 
-        {/* Lookup Bar */}
+        <Outbox/>
         <form
           onSubmit={handleLookup}
           style={{
@@ -273,7 +278,7 @@ export default function TrackComplaintPage() {
                     <div
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                         gap: 12,
                         marginTop: 12,
                       }}

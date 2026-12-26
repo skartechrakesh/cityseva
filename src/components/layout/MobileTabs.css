@@ -1,0 +1,49 @@
+.mobile-tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 55;
+  display: flex;
+  background: white;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-border-strong);
+  box-shadow: 0 -5px 20px #1640300c;
+}
+.mobile-tabs a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 3px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  font-size: clamp(11px, 3vw, 13px);
+  line-height: 1.4;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.mobile-tabs span {
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  width: min(54px, 90%);
+  height: 32px;
+}
+.mobile-tabs a[aria-current] { color: var(--color-forest); font-weight: 800; }
+.mobile-tabs a[aria-current] span, .mobile-tabs a:active span { background: var(--color-sage-tint); }
+.mobile-tabs a span.report-tab { color: white; background: var(--color-forest-soft); }
+.mobile-tabs a[aria-current] .report-tab { background: var(--color-forest); box-shadow: 0 0 0 3px #a8d9bc; }
+@media (max-width: 900px) {
+  .city-shell > div > header {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    height: calc(60px + env(safe-area-inset-top, 0px)) !important;
+  }
+  .city-shell > aside { padding-top: calc(20px + env(safe-area-inset-top, 0px)) !important; }
+  .city-shell header :is(button, select) { min-height: 44px; min-width: 44px; }
+  .city-shell main { isolation: isolate; }
+  html { scroll-padding-block: 74px 100px; }
+}
+
+

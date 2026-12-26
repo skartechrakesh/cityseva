@@ -1,3 +1,4 @@
+import Recovery from "../../components/ui/Recovery";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
@@ -26,7 +27,7 @@ export default function AuthorityLoginPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-cream)" }}>
+    <div className="officer" style={{ minHeight: "100vh", background: "var(--color-cream)" }}>
       <header
         style={{
           background: "var(--color-forest)",
@@ -115,7 +116,8 @@ export default function AuthorityLoginPage() {
             <button type="submit" disabled={loading} className="cs-btn-primary">
               {loading ? "Signing in..." : "Sign In"}
             </button>
-          </form>
+          <Recovery email={email}/>
+        </form>
         </div>
       </main>
     </div>

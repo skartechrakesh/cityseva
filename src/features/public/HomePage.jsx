@@ -1,3 +1,4 @@
+import PhoneHome from "../../components/layout/PhoneHome";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
@@ -126,15 +127,16 @@ export default function HomePage() {
 
   return (
     <AppShell title={t("home")}>
-      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 28px 32px" }}>
+      <PhoneHome stats={stats} items={complaints} categories={CATEGORY_CARDS} counts={categoryCounts} loading={loading} status={getLocalizedStatus} submit={handleTrackSubmit} value={trackRef} setValue={setTrackRef}/>
+      <div className="desktop-home" style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 28px 32px" }}>
         {/* Hero Card */}
         <section
           style={{
             background: "linear-gradient(115deg, #F6EFE0 0%, #EFE5D1 52%, #DCECE4 100%)",
             borderRadius: 20,
-            padding: "36px 40px 52px",
+            padding: "clamp(18px, 5vw, 36px) clamp(16px, 5vw, 40px) 52px",
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
             alignItems: "center",
             gap: 24,
             border: "1px solid #E7DEC9",
@@ -272,7 +274,7 @@ export default function HomePage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 165px), 1fr))",
               gap: 14,
             }}
           >
@@ -393,7 +395,7 @@ export default function HomePage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
                 gap: 14,
               }}
             >
@@ -440,7 +442,7 @@ export default function HomePage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
               gap: 18,
             }}
           >

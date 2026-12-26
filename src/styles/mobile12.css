@@ -1,0 +1,65 @@
+.prefs{margin:14px 0;padding:14px 0;border-block:1px solid #ffffff32;font-size:14px}
+.prefs>div{display:flex;gap:3px;background:#0e3026;padding:4px;border-radius:14px;margin:10px 0}
+.prefs button{color:white;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;cursor:pointer}
+.prefs>div button{flex:1;flex-direction:column;font-size:12px;border-radius:11px}
+.prefs button[aria-pressed=true]{background:#dcf6bf;color:#143d29;font-weight:700}
+.prefs button[role=switch]{width:100%;font-size:14px;font-weight:600;justify-content:flex-start}
+.prefs i{margin-left:auto;width:40px;height:24px;border-radius:18px;background:#71897f;position:relative}
+.prefs i:after{content:"";position:absolute;left:3px;top:3px;border-radius:50%;width:18px;height:18px;background:white;transition:transform .16s}
+.prefs button[aria-checked=true] i{background:#bbec94}
+.prefs button[aria-checked=true] i:after{background:#13432a;transform:translateX(16px)}
+.prefs small{display:block;color:#d6eae1;font-size:12px;line-height:1.45}
+.recover button,.outbox button{color:#125b43;background:#e5f2ed;border:0;padding:10px 14px;border-radius:12px;min-height:44px;font-weight:650}
+.recover button{width:100%}
+.recover p,.outbox{font-size:14px;line-height:1.5}
+.outbox{background:#fff0cd;color:#543807;border-radius:18px;padding:15px;margin-bottom:15px;overflow-wrap:anywhere}
+.outbox strong{display:flex;align-items:center;gap:10px;font-size:17px}
+.outbox>div{margin-top:10px}
+.outbox p{margin:6px 0}
+.outbox button{background:#fff9eb;color:#734c0e;margin-right:6px}
+@media(prefers-reduced-motion:no-preference){
+.motion-page{animation:page-in .22s ease-out}
+.staff-overlay>div,.guide{animation:sheet-in .25s ease-out}
+.mobile-tabs a[aria-current] span{animation:tab-in .2s ease-out}
+.counts[aria-busy=true] b{animation:pulse .85s ease-in-out infinite alternate;background:#82a69442;margin:0 auto 4px;width:38%;border-radius:8px;color:transparent!important}
+@keyframes page-in{from{opacity:.45;transform:translateY(7px)}}
+@keyframes sheet-in{from{transform:translateY(45px);opacity:.2}}
+@keyframes tab-in{from{transform:scale(.88)}}
+@keyframes pulse{to{opacity:.3}}
+}
+:root[data-theme=dark]{color-scheme:dark;--night:#0d1916;--surface:#192b25;--raised:#253c33;--fg:#eff8f2;--dim:#b8cdc2;--accent:#c2ecab;--edge:#375148}
+[data-theme=dark] :is(body,#root,.city-shell,.officer,.city-shell>div>header){background:var(--night)!important;color:var(--fg)!important}
+[data-theme=dark] :is(.city-shell,.officer){--ink:#deefe3;--green:#abe4b8;--color-muted:#b8cdc2;--color-cream:var(--night)}
+[data-theme=dark] :is(.mobile-tabs,.counts,.tiles a,.feed,.phone-home form,.phone-home details,.guide,.staff-overlay>div,.cs-card,.cs-gloss-card,.officer main>div){background:var(--surface)!important;color:var(--fg)!important;border-color:var(--edge)!important}
+[data-theme=dark] :is(.guide,.staff-overlay,.officer main,.motion-page,.city-shell>div>header) :is(div,span,p,label,h1,h2,h3,h4,small,strong,summary,article,th,td)[style*="color:"],
+[data-theme=dark] :is(.phone-home small,.counts div,.guide article,.mobile-tabs a){color:var(--dim)!important;border-color:var(--edge)!important}
+[data-theme=dark] :is(.motion-page,.staff-overlay,.officer main,.guide) :is(h1,h2,h3,label,strong,b,.guide a,.counts b),
+[data-theme=dark] .city-shell header>div:first-child>div,
+[data-theme=dark] .city-shell header :is(select,button){color:var(--fg)!important}
+[data-theme=dark] .city-shell header button[aria-label="Open navigation menu"],
+[data-theme=dark] .guide>div:first-child button{background:var(--raised)!important}
+[data-theme=dark] .motion-page :is(div,section,form,article,button,a,span)[style*="background"]:not(.leaflet-container):not(.leaflet-container *):not(.tiles span){background:var(--surface)!important;color:var(--fg)!important;border-color:var(--edge)!important}
+[data-theme=dark] :is(.city-shell,.officer) :is(textarea,select,input:not([type=checkbox])):not(header select){background:var(--raised)!important;color:var(--fg)!important;border-color:var(--edge)!important}
+[data-theme=dark] :is(.city-shell,.officer) :is(input,textarea)::placeholder{color:#afc3ba}
+[data-theme=dark] .motion-page :is(button[style],.camera-action,label:has(input[type=file])):not(.leaflet-container *){background:#27523f!important;color:#e5faee!important;border-color:#58866d!important}
+[data-theme=dark] .motion-page button[type=submit][style], [data-theme=dark] .mobile-tabs a[aria-current] span{background:var(--accent)!important;color:#0c3d2c!important}
+[data-theme=dark] .mobile-tabs a[aria-current]{color:var(--accent)!important}
+[data-theme=dark] .tiles span{color:#194e3c!important}
+[data-theme=dark] .city-shell .motion-page>div>p:first-child,[data-theme=dark] .city-shell .motion-page>main>p:first-child{background:var(--raised)!important;color:var(--fg)!important}
+[data-theme=dark] .city-shell[data-page="/track"] main>div>form{background:#214838!important}
+[data-theme=dark] .city-shell .motion-page .outbox{background:#49381a!important;color:#ffe5ac!important}
+[data-theme=dark] .banner{background:linear-gradient(115deg,#135a44,#244839)}
+[data-theme=dark] .guide>div+div{border-color:var(--edge)}
+[data-theme=dark] .city-shell .motion-page .phone-home .banner a{color:#123d2b!important}
+[data-theme=dark] .phone-home .counts div+div{border-color:var(--edge)}
+[data-theme=dark] .motion-page .feed a{border-color:var(--edge)}
+[data-theme=dark] .motion-page .leaflet-container{color-scheme:light}
+[data-theme=dark] .city-shell>div>header>div:last-child>button:last-child{color:#0b3d2b!important;background:#c2ecab!important}
+[data-theme=dark] .city-shell .motion-page :is(section,div,form) button[type=submit][style]{background:#c2ecab!important;color:#0c3829!important}
+[data-theme=dark] .city-shell .motion-page .phone-home form{background:var(--raised)!important}
+[data-theme=dark] .city-shell .motion-page :is(.outbox button,.recover button){color:#123d2b!important}
+[data-theme=dark] .city-shell .motion-page .leaflet-control-zoom a{color:#17382d!important}
+[data-theme=dark] .city-shell .motion-page .phone-home .banner h1{color:white!important}
+[data-theme=dark] .city-shell .motion-page .phone-home .banner{background:linear-gradient(115deg,#104938,#204c3c)}
+[data-theme=dark] .city-shell .motion-page .phone-home .feed a{color:var(--fg)}
+.staff-overlay > div {overscroll-behavior:contain}

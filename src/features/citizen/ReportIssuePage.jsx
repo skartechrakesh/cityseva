@@ -1,10 +1,12 @@
+import {Camera, ImagePlus, Trash2} from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
 import { useLanguage } from "../../context/LanguageContext";
 import { CATEGORIES } from "../../constants/categories";
 import { WARDS } from "../../constants/wards";
-import { createComplaint } from "../../services/complaints";
+import { enqueue,listPending } from "../../services/outbox";
+import Outbox from "../../components/ui/Outbox";
 import { fileToCompressedDataUrl } from "../../services/media";
 import LocationPickerMap from "../../components/maps/LocationPickerMap";
 
@@ -42,7 +44,7 @@ function guessCategoryId(text) {
 export default function ReportIssuePage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t,lang } = useLanguage();
 
   const searchParams = new URLSearchParams(location.search);
   const preselectedParam = searchParams.get("category");
@@ -114,6 +116,7 @@ export default function ReportIssuePage() {
 
   async function handlePhotoChange(e) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) {
       setPhotoDataUrl("");
       setPhotoName("");
@@ -129,18 +132,28 @@ export default function ReportIssuePage() {
     }
   }
 
+  useEffect(()=>{
+    if(!result?.queued)return;
+    const refresh=async()=>{
+      const items=await listPending();
+      if(!items.some(item=>item.id===result.id)){
+        const refs=JSON.parse(localStorage.getItem("cityseva_tracked_refs_v1")||"[]");
+        setResult(refs.includes(result.refNumber)?{...result,queued:false}:null);
+      }
+    };
+    window.addEventListener("outbox",refresh);
+    refresh();
+    return ()=>window.removeEventListener("outbox",refresh);
+  },[result]);
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!isOnline) {
-      setError(t("offlineDraftNote"));
-      return;
-    }
+
     setError("");
     setSubmitting(true);
 
     try {
       const selectedCat = CATEGORIES.find((c) => c.id === categoryId);
-      const created = await createComplaint({
+      const created = await enqueue({
         title: title.trim() || `${selectedCat?.label || "Civic"} issue`,
         description: description.trim(),
         categoryId,
@@ -151,9 +164,10 @@ export default function ReportIssuePage() {
         lat,
         lng,
         assignedDept: selectedCat?.dept || "",
-        isDemo: true,
+        isDemo: false,
       });
-      setResult(created);
+      setResult({...created,queued:true});
+      window.scrollTo(0,0);
       setTitle("");
       setLocationLabel("");
       setDescription("");
@@ -176,6 +190,7 @@ export default function ReportIssuePage() {
           {t("reportSubtitle")}
         </p>
 
+        <Outbox/>
         <form onSubmit={handleSubmit}>
           <div
             style={{
@@ -221,7 +236,7 @@ export default function ReportIssuePage() {
                   cursor: "pointer",
                 }}
               >
-                ✨ {t("suggestCategory")}
+                {t("suggestCategory")}
               </button>
             </div>
 
@@ -241,7 +256,7 @@ export default function ReportIssuePage() {
                   fontSize: 14,
                 }}
               >
-                <strong>{t("statusResolved") ? "✓" : ""}</strong>{" "}
+                <strong>{t(result.queued?"savedReport":"received")}</strong>{" "}
                 <strong style={{ color: "var(--color-forest)" }}>{result.refNumber}</strong>
               </div>
             )}
@@ -259,7 +274,7 @@ export default function ReportIssuePage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
                 gap: 12,
               }}
             >
@@ -415,7 +430,7 @@ export default function ReportIssuePage() {
                   background: "#FAFBF9",
                 }}
               >
-                <span>↑ {t("uploadPhoto")}</span>
+                <ImagePlus size={17}/> {t("uploadPhoto")}
                 <input
                   type="file"
                   accept="image/*"
@@ -423,10 +438,11 @@ export default function ReportIssuePage() {
                   style={{ display: "none" }}
                 />
               </label>
+              <label className="camera-action"><Camera size={18}/>{{en:"Camera",hi:"कैमरा",te:"కెమెరా"}[lang]}
+                <input hidden type="file" accept="image/*" capture="environment" onChange={handlePhotoChange}/>
+              </label>
               {photoName && (
-                <span style={{ fontSize: 12, color: "#5C6B63", marginLeft: 10 }}>
-                  {photoName}
-                </span>
+                <button className="remove-photo" type="button" aria-label={{en:"Remove photo",hi:"फ़ोटो हटाएँ",te:"ఫోటో తొలగించు"}[lang]} onClick={() => {setPhotoName("");setPhotoDataUrl("");}}><Trash2 size={18}/></button>
               )}
               {photoDataUrl && (
                 <img
@@ -486,13 +502,13 @@ export default function ReportIssuePage() {
 
             {!isOnline && (
               <span style={{ fontSize: 13, color: "#5C6B63" }}>
-                {t("offlineDraftNote")}
+                {t("offlineHint")}
               </span>
             )}
 
             <button
               type="submit"
-              disabled={submitting || !isOnline}
+              disabled={submitting}
               style={{
                 background: "#1B4D38",
                 color: "#FFFFFF",
@@ -501,11 +517,11 @@ export default function ReportIssuePage() {
                 padding: "10px 20px",
                 fontWeight: 600,
                 fontSize: 14,
-                opacity: submitting || !isOnline ? 0.65 : 1,
-                cursor: submitting || !isOnline ? "not-allowed" : "pointer",
+                opacity: submitting ? 0.65 : 1,
+                cursor: submitting ? "not-allowed" : "pointer",
               }}
             >
-              {submitting ? t("submitting") : `➤ ${t("submitReport")}`}
+              {submitting ? t("submitting") : t(isOnline?"submitReport":"queueReport")}
             </button>
           </div>
         </form>

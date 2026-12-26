@@ -1,3 +1,6 @@
+import {useEffect} from "react";
+import { App as Device } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import App from "../App";
 import PublicMapPage from "../features/public/PublicMapPage";
@@ -11,6 +14,16 @@ import TrackComplaintPage from "../features/public/TrackComplaintPage";
 import ProtectedRoute from "../components/ui/ProtectedRoute";
 
 export default function AppRouter() {
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "android") return;
+    const listener = Device.addListener("backButton", () => {
+      if (!window.dispatchEvent(new Event("city-back", {cancelable:true}))) return;
+      if (window.history.state?.idx > 0) window.history.back();
+      else if (location.hash && location.hash !== "#/") location.replace("#/");
+      else Device.minimizeApp();
+    });
+    return () => { listener.then(handle => handle.remove()); };
+  }, []);
   return (
     <HashRouter>
       <Routes>

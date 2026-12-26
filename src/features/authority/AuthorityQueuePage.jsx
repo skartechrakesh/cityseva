@@ -353,7 +353,7 @@ export default function AuthorityQueuePage() {
             boxShadow: "0 8px 24px rgba(22, 64, 48, 0.05)",
             padding: "18px 24px",
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
             gap: 16,
             marginBottom: 22,
           }}
@@ -686,7 +686,7 @@ export default function AuthorityQueuePage() {
                           <div
                             style={{
                               display: "grid",
-                              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
                               gap: 12,
                             }}
                           >

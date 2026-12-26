@@ -1,12 +1,13 @@
+import {UserRoundCheck,MapPin,Camera,ShieldCheck} from "lucide-react";
 import { Link } from "react-router-dom";
 import AppShell from "../../components/layout/AppShell";
 import { useLanguage } from "../../context/LanguageContext";
 
 const PRIVACY_SECTIONS = [
-  { icon: "🕵️", titleKey: "privAnonTitle", textKey: "privAnonText" },
-  { icon: "📍", titleKey: "privLocTitle", textKey: "privLocText" },
-  { icon: "📷", titleKey: "privPhotoTitle", textKey: "privPhotoText" },
-  { icon: "🛡", titleKey: "privAuthTitle", textKey: "privAuthText" },
+  { icon: UserRoundCheck, titleKey: "privAnonTitle", textKey: "privAnonText" },
+  { icon: MapPin, titleKey: "privLocTitle", textKey: "privLocText" },
+  { icon: Camera, titleKey: "privPhotoTitle", textKey: "privPhotoText" },
+  { icon: ShieldCheck, titleKey: "privAuthTitle", textKey: "privAuthText" },
 ];
 
 export default function PrivacyPage() {
@@ -53,7 +54,7 @@ export default function PrivacyPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
               gap: 16,
             }}
           >
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
                       fontSize: 16,
                     }}
                   >
-                    {item.icon}
+                    <item.icon size={19}/>
                   </span>
                   <h2 style={{ margin: 0, fontSize: 15, color: "#14261E" }}>
                     {t(item.titleKey)}

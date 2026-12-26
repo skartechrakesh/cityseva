@@ -1,6 +1,6 @@
 import {
   collection,
-  addDoc,
+  runTransaction,
   doc,
   updateDoc,
   query,
@@ -39,9 +39,15 @@ export function subscribeComplaints(onData, filters = {}) {
   });
 }
 
-export async function createComplaint(payload) {
-  const refNumber = `CS-${Math.floor(1000 + Math.random() * 9000)}`;
-  const docRef = await addDoc(collection(db, COMPLAINTS_COL), {
+export async function createComplaint(payload,id,refNumber) {
+  const docRef = doc(db,COMPLAINTS_COL,id);
+  await runTransaction(db,async tx=>{
+    const existing=await tx.get(docRef);
+    if(existing.exists()){
+      if(existing.data().refNumber!==refNumber)throw Error("Report conflict");
+      return;
+    }
+    tx.set(docRef,{
     refNumber,
     title: payload.title,
     description: payload.description,
@@ -68,6 +74,7 @@ export async function createComplaint(payload) {
         at: new Date().toISOString(),
       },
     ],
+  });
   });
   return { id: docRef.id, refNumber };
 }
