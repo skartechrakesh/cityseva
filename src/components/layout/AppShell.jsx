@@ -1,13 +1,13 @@
 import Preferences from "./Preferences";
 import Guide from "./Guide";
-import MobileTabs, { icons } from "./MobileTabs";
-import { LogIn, Menu, CircleHelp, Landmark, MessagesSquare } from "lucide-react";
-import { createElement, useEffect, useState } from "react";
+import MobileTabs from "./MobileTabs";
+import { useEffect, useState } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../../services/firebase";
 import { LANGUAGES, useLanguage } from "../../context/LanguageContext";
 import StaffLoginModal from "../ui/StaffLoginModal";
+import UpenIcon from "../ui/UpenIcon";
 
 const SHELL_COPY = {
   en: {
@@ -64,7 +64,7 @@ export default function AppShell({ title = "Home", children }) {
     if (isMobile) setDrawerOpen(false);
   }, [location.pathname, isMobile]);
 
-  const [help,setHelp] = useState(false);
+  const [help, setHelp] = useState(false);
   useEffect(() => {
     function closePanel(e) {
       if (e.type === "keydown" && e.key !== "Escape") return;
@@ -80,20 +80,20 @@ export default function AppShell({ title = "Home", children }) {
       window.removeEventListener("city-back", closePanel);
       window.removeEventListener("keydown", closePanel);
     };
-  },[help, showStaffModal, drawerOpen]);
+  }, [help, showStaffModal, drawerOpen]);
 
   const citizenNavItems = [
-    { to: "/", label: t("home"), end: true },
-    { to: "/citizen", label: t("report"), end: false },
-    { to: "/map", label: t("map"), end: false },
-    { to: "/track", label: t("myIssues"), end: false },
-    { to: "/privacy", label: t("privacy"), end: false },
+    { to: "/", label: t("home"), icon: "home", end: true },
+    { to: "/citizen", label: t("report"), icon: "add_circle", end: false },
+    { to: "/map", label: t("map"), icon: "map", end: false },
+    { to: "/track", label: t("myIssues"), icon: "list", end: false },
+    { to: "/privacy", label: t("privacy"), icon: "shield", end: false },
   ];
 
   const staffNavItems = [
-    { to: "/authority", label: copy.dashboard, end: true },
-    { to: "/authority/queue", label: copy.queue, end: true },
-    { to: "/authority/profile", label: copy.profile, end: true },
+    { to: "/authority", label: copy.dashboard, icon: "dashboard", end: true },
+    { to: "/authority/queue", label: copy.queue, icon: "queue", end: true },
+    { to: "/authority/profile", label: copy.profile, icon: "profile", end: true },
   ];
 
   const navItems = staffUser ? staffNavItems : citizenNavItems;
@@ -105,7 +105,12 @@ export default function AppShell({ title = "Home", children }) {
   }
 
   return (
-    <div className="city-shell" data-page={location.pathname} style={{ display: "flex", minHeight: "100dvh",
+    <div
+      className="city-shell"
+      data-page={location.pathname}
+      style={{
+        display: "flex",
+        minHeight: "100dvh",
         width: "100%",
         background: "var(--color-cream)",
       }}
@@ -120,13 +125,14 @@ export default function AppShell({ title = "Home", children }) {
             inset: 0,
             background: "rgba(13, 41, 28, 0.45)",
             backdropFilter: "blur(2px)",
-            zIndex: 90,
+            zIndex: 1090,
           }}
         />
       )}
 
       {/* Forest Green Sidebar (Sticky on Desktop, Slide-over Drawer on Mobile) */}
-      <aside inert={isMobile && !drawerOpen}
+      <aside
+        inert={isMobile && !drawerOpen}
         style={{
           width: isMobile ? 260 : 228,
           background: "#164030",
@@ -143,12 +149,13 @@ export default function AppShell({ title = "Home", children }) {
           height: "100vh",
           overflowY: "auto",
           boxSizing: "border-box",
-          zIndex: 100,
+          zIndex: 1100,
           transform: isMobile
             ? drawerOpen
               ? "translateX(0)"
               : "translateX(-100%)"
             : "none",
+          visibility: isMobile && !drawerOpen ? "hidden" : "visible",
           transition: isMobile ? "transform 0.24s cubic-bezier(0.4, 0, 0.2, 1)" : "none",
           boxShadow: isMobile && drawerOpen ? "6px 0 24px rgba(0, 0, 0, 0.22)" : "none",
         }}
@@ -187,7 +194,7 @@ export default function AppShell({ title = "Home", children }) {
                   fontSize: 15,
                 }}
               >
-                <Landmark size={18}/>
+                <UpenIcon name="landmark" size={18} />
               </span>
               <span>CitySeva</span>
             </Link>
@@ -204,13 +211,12 @@ export default function AppShell({ title = "Home", children }) {
                   width: 32,
                   height: 32,
                   borderRadius: 8,
-                  fontSize: 16,
                   cursor: "pointer",
                   display: "grid",
                   placeItems: "center",
                 }}
               >
-                ✕
+                <UpenIcon name="close" size={18} />
               </button>
             )}
           </div>
@@ -236,14 +242,14 @@ export default function AppShell({ title = "Home", children }) {
                   transition: "background 0.15s ease",
                 })}
               >
-                <span style={{ fontSize: 16, width: 20, textAlign: "center" }}>
-                  {createElement(icons[item.to], {size:20})}
+                <span style={{ display: "inline-flex", width: 20, justifyContent: "center" }}>
+                  <UpenIcon name={item.icon} size={20} />
                 </span>
                 <span>{item.label}</span>
               </NavLink>
             ))}
           </nav>
-          <Preferences/>
+          <Preferences />
         </div>
 
         <button
@@ -266,7 +272,7 @@ export default function AppShell({ title = "Home", children }) {
             textAlign: "left",
           }}
         >
-          <MessagesSquare size={20}/>
+          <UpenIcon name="chat" size={20} />
           <span>{t("askCitySeva")}</span>
         </button>
       </aside>
@@ -310,14 +316,13 @@ export default function AppShell({ title = "Home", children }) {
                   width: 38,
                   height: 38,
                   borderRadius: 10,
-                  fontSize: 18,
                   cursor: "pointer",
                   display: "grid",
                   placeItems: "center",
                   flexShrink: 0,
                 }}
               >
-                <Menu size={21} />
+                <UpenIcon name="menu" size={21} />
               </button>
             )}
             <div
@@ -335,7 +340,16 @@ export default function AppShell({ title = "Home", children }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 3 : 16, flexShrink: 0 }}>
-            {isMobile && <button className="guide-open" aria-label={t("askCitySeva")} onClick={()=>setHelp(true)}><CircleHelp size={22}/></button>}
+            {isMobile && (
+              <button
+                type="button"
+                className="guide-open"
+                aria-label={t("askCitySeva")}
+                onClick={() => setHelp(true)}
+              >
+                <UpenIcon name="help" size={22} />
+              </button>
+            )}
             <select
               aria-label="Language"
               value={lang}
@@ -401,7 +415,8 @@ export default function AppShell({ title = "Home", children }) {
             ) : (
               <button
                 type="button"
-                aria-label={t("staffSignIn")} onClick={() => setShowStaffModal(true)}
+                aria-label={t("staffSignIn")}
+                onClick={() => setShowStaffModal(true)}
                 style={{
                   background: "#1B4D38",
                   color: "#FFFFFF",
@@ -414,41 +429,58 @@ export default function AppShell({ title = "Home", children }) {
                   whiteSpace: "nowrap",
                 }}
               >
-                {isMobile ? <LogIn size={19} /> : `→] ${t("staffSignIn")}`}
+                {isMobile ? <UpenIcon name="login" size={19} /> : `→] ${t("staffSignIn")}`}
               </button>
             )}
           </div>
         </header>
 
-        <main key={location.pathname} className="motion-page" style={{ flex: 1, minWidth: 0 }}>{children}</main>
+        <main key={location.pathname} className="motion-page" style={{ flex: 1, minWidth: 0 }}>
+          {children}
+        </main>
 
         {/* Full-Width Edge-to-Edge Footer */}
-        {isMobile ? <MobileTabs items={staffUser ? staffNavItems : [citizenNavItems[0], citizenNavItems[2], citizenNavItems[1], ...citizenNavItems.slice(3)]} /> : <footer
-          style={{
-            background: "#122B21",
-            color: "#E6EFEA",
-            padding: isMobile ? "16px 18px" : "16px 28px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: isMobile ? "flex-start" : "center",
-            flexDirection: isMobile ? "column" : "row",
-            flexWrap: "wrap",
-            gap: isMobile ? 6 : 12,
-            fontSize: 13,
-            borderTop: "1px solid #1E3F31",
-          }}
-        >
-          <strong style={{ color: "#FFFFFF", fontSize: 16 }}>CitySeva</strong>
-          <span style={{ color: "#DCE7E0" }}>{t("tagline")}</span>
-          <span style={{ color: "#B7CFC3", fontSize: 12 }}>{t("noAccount")}</span>
-        </footer>}
+        {isMobile ? (
+          <MobileTabs
+            items={
+              staffUser
+                ? staffNavItems
+                : [
+                    citizenNavItems[0],
+                    citizenNavItems[2],
+                    citizenNavItems[1],
+                    ...citizenNavItems.slice(3),
+                  ]
+            }
+          />
+        ) : (
+          <footer
+            style={{
+              background: "#122B21",
+              color: "#E6EFEA",
+              padding: isMobile ? "16px 18px" : "16px 28px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: isMobile ? "flex-start" : "center",
+              flexDirection: isMobile ? "column" : "row",
+              flexWrap: "wrap",
+              gap: isMobile ? 6 : 12,
+              fontSize: 13,
+              borderTop: "1px solid #1E3F31",
+            }}
+          >
+            <strong style={{ color: "#FFFFFF", fontSize: 16 }}>CitySeva</strong>
+            <span style={{ color: "#DCE7E0" }}>{t("tagline")}</span>
+            <span style={{ color: "#B7CFC3", fontSize: 12 }}>{t("noAccount")}</span>
+          </footer>
+        )}
       </div>
 
-      {help && <Guide close={()=>setHelp(false)}/>}
+      {help && <Guide close={() => setHelp(false)} />}
       <StaffLoginModal
         isOpen={showStaffModal}
         onClose={() => setShowStaffModal(false)}
       />
     </div>
   );
-}
+}q
