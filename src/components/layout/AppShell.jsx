@@ -198,14 +198,17 @@ export default function AppShell({ title = "Home", children }) {
                   color: "#164030",
                   display: "grid",
                   placeItems: "center",
-                  fontSize: 15,
+                  overflow: "hidden",
+                  flexShrink: 0,
                 }}
               >
-                {isMobile ? (
-                <img alt="" width="24" height="24" src="./garden.webp" />
-                ) : (
-                <UpenIcon name="landmark" size={18} />
-                )}
+                <img
+                  src={`${import.meta.env.BASE_URL}garden.webp`}
+                  alt="CitySeva"
+                  width="28"
+                  height="28"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
               </span>
               <span>CitySeva</span>
             </Link>
@@ -338,7 +341,7 @@ export default function AppShell({ title = "Home", children }) {
               </button>
             }
             <Link className="wordmark" to="/">
-              <img src="./garden.webp" alt="" width="40" height="40" />
+              <img src={`${import.meta.env.BASE_URL}garden.webp`} alt="" width="40" height="40" />
               CitySeva
             </Link>
           </div>
