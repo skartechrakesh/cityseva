@@ -13,7 +13,9 @@ const COPY = {
     subtitle:
       "For administrators and municipal staff only. Residents can report and track issues without signing in.",
     emailLabel: "Staff email",
+    emailPlaceholder: "staff@cityseva.gov",
     passwordLabel: "Password",
+    passwordPlaceholder: "demo1234",
     signIn: "Sign in",
     signingIn: "Signing in...",
     authFailed: "Invalid email or password.",
@@ -25,7 +27,9 @@ const COPY = {
     subtitle:
       "నిర్వాహకులు మరియు పురపాలక సిబ్బందికి మాత్రమే. పౌరులు సైన్ ఇన్ చేయకుండానే సమస్యలను నివేదించవచ్చు మరియు ట్రాక్ చేయవచ్చు.",
     emailLabel: "సిబ్బంది ఇమెయిల్",
+    emailPlaceholder: "staff@cityseva.gov",
     passwordLabel: "పాస్‌వర్డ్",
+    passwordPlaceholder: "demo1234",
     signIn: "సైన్ ఇన్",
     signingIn: "సైన్ ఇన్ అవుతోంది...",
     authFailed: "తప్పుడు ఇమెయిల్ లేదా పాస్‌వర్డ్.",
@@ -37,7 +41,9 @@ const COPY = {
     subtitle:
       "केवल प्रशासकों और नगर कर्मचारियों के लिए। नागरिक बिना साइन इन किए समस्याओं की रिपोर्ट और ट्रैक कर सकते हैं।",
     emailLabel: "स्टाफ ईमेल",
+    emailPlaceholder: "staff@cityseva.gov",
     passwordLabel: "पासवर्ड",
+    passwordPlaceholder: "demo1234",
     signIn: "साइन इन",
     signingIn: "साइन इन हो रहा है...",
     authFailed: "अमान्य ईमेल या पासवर्ड।",
@@ -173,6 +179,7 @@ export default function StaffLoginModal({ isOpen, onClose }) {
               required
               autoFocus
               value={email}
+              placeholder={copy.emailPlaceholder}
               onChange={(e) => setEmail(e.target.value)}
               style={{
                 padding: "11px 12px",
@@ -192,6 +199,7 @@ export default function StaffLoginModal({ isOpen, onClose }) {
               type="password"
               required
               value={password}
+              placeholder={copy.passwordPlaceholder}
               onChange={(e) => setPassword(e.target.value)}
               style={{
                 padding: "11px 12px",
