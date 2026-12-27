@@ -13,7 +13,7 @@ const COPY = {
     subtitle:
       "For administrators and municipal staff only. Residents can report and track issues without signing in.",
     emailLabel: "Staff email",
-    emailPlaceholder: "staff@cityseva.gov",
+    emailPlaceholder: "officer@cityseva.gov",
     passwordLabel: "Password",
     passwordPlaceholder: "demo1234",
     signIn: "Sign in",
@@ -27,7 +27,7 @@ const COPY = {
     subtitle:
       "నిర్వాహకులు మరియు పురపాలక సిబ్బందికి మాత్రమే. పౌరులు సైన్ ఇన్ చేయకుండానే సమస్యలను నివేదించవచ్చు మరియు ట్రాక్ చేయవచ్చు.",
     emailLabel: "సిబ్బంది ఇమెయిల్",
-    emailPlaceholder: "staff@cityseva.gov",
+    emailPlaceholder: "officer@cityseva.gov",
     passwordLabel: "పాస్‌వర్డ్",
     passwordPlaceholder: "demo1234",
     signIn: "సైన్ ఇన్",
@@ -41,7 +41,7 @@ const COPY = {
     subtitle:
       "केवल प्रशासकों और नगर कर्मचारियों के लिए। नागरिक बिना साइन इन किए समस्याओं की रिपोर्ट और ट्रैक कर सकते हैं।",
     emailLabel: "स्टाफ ईमेल",
-    emailPlaceholder: "staff@cityseva.gov",
+    emailPlaceholder: "officer@cityseva.gov",
     passwordLabel: "पासवर्ड",
     passwordPlaceholder: "demo1234",
     signIn: "साइन इन",
