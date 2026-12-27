@@ -103,7 +103,7 @@ export default function AuthorityLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="demo1234"
                 style={{
                   width: "100%",
                   padding: 10,
